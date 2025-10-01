@@ -1,8 +1,8 @@
-const mongoose = require("mongoose");
-const keys = require("./keys"); 
+import mongoose from "mongoose";
+import keys from "./keys.js"; 
 
 
-const connectDB = async () => {
+ const connectDB = async () => {
   try {
     const conn = await mongoose.connect(keys.mongoURI, {
       useNewUrlParser: true,
@@ -15,5 +15,5 @@ const connectDB = async () => {
     process.exit(1); 
   }
 };
+export default connectDB; 
 
-module.exports = connectDB;

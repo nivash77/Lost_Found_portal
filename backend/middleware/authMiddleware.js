@@ -1,8 +1,8 @@
-const jwt = require("jsonwebtoken");
-const keys = require("../config/keys");
+import jwt from "jsonwebtoken";
+import keys from "../config/keys.js";
 import User from "../models/user.js";
 
-exports.protect = async (req, res, next) => {
+export  const protect = async (req, res, next) => {
   const token = req.header("Authorization")?.replace("Bearer ", "");
   if (!token) return res.status(401).json({ msg: "No token, authorization denied" });
 
@@ -17,7 +17,7 @@ exports.protect = async (req, res, next) => {
 
 
 
-exports.authorize = (...roles) => {
+export const authorize = (...roles) => {
   return (req, res, next) => {
     if (!roles.includes(req.user.role)) return res.status(403).json({ msg: "Forbidden" });
     next();

@@ -1,9 +1,10 @@
-const Item = require("../models/Item");
-const axios = require("axios");
-const keys = require("../config/keys");
+import Item from "../models/Item.js";
+import axios from "axios";
+import FormData from "form-data";
+import keys from "../config/keys.js";
 
 
-exports.addItem = async (req, res) => {
+export const addItem = async (req, res) => {
   try {
     const photoUrls = [];
 
@@ -40,7 +41,7 @@ exports.addItem = async (req, res) => {
 
 
 
-exports.getItems = async (req, res) => {
+export const getItems = async (req, res) => {
   try {
     const items = await Item.find().populate("reportedBy").populate("location");
     res.json(items);
