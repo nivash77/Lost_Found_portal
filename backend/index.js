@@ -1,8 +1,14 @@
-// index.js - Entry point for backend
-const express = require("express");
-const cors = require("cors");
-const connectDB = require("./config/db");
-require("dotenv").config();
+
+import express from "express";
+import cors from 'cors';
+import connectDB from "./config/db.js";
+import dotenv from "dotenv";
+import authRoutes from "./routes/authRoutes.js";
+import itemRoutes from "./routes/itemRoutes.js";
+import claimRoutes from "./routes/claimRoutes.js";
+import notificationRoutes from "./routes/notificationRoutes.js";
+import locationRoutes from "./routes/locationRoutes.js";
+dotenv.config();
 
 const app = express();
 
@@ -14,17 +20,14 @@ app.use(cors());
 app.use(express.json());
 
 
-// const authRoutes = require("./routes/authRoutes");
-// const itemRoutes = require("./routes/itemRoutes");
-// const claimRoutes = require("./routes/claimRoutes");
-// const notificationRoutes = require("./routes/notificationRoutes");
-// const locationRoutes = require("./routes/locationRoutes");
 
-// app.use("/api/auth", authRoutes);
-// app.use("/api/items", itemRoutes);
-// app.use("/api/claims", claimRoutes);
-// app.use("/api/notifications", notificationRoutes);
-// app.use("/api/locations", locationRoutes);
+
+
+app.use("/api/auth", authRoutes);
+app.use("/api/items", itemRoutes);
+app.use("/api/claims", claimRoutes);
+app.use("/api/notifications", notificationRoutes);
+app.use("/api/locations", locationRoutes);
 
 
 app.get("/", (req, res) => {

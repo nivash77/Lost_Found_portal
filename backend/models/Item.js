@@ -1,4 +1,4 @@
-const mongoose = require("mongoose");
+import mongoose from "mongoose";
 
 const itemSchema = new mongoose.Schema({
   title: { type: String, required: true },
@@ -11,4 +11,5 @@ const itemSchema = new mongoose.Schema({
   createdAt: { type: Date, default: Date.now }
 });
 
-module.exports = mongoose.model("Item", itemSchema);
+const item=mongoose.model("Item",itemSchema);
+export default item;

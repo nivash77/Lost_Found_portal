@@ -1,5 +1,5 @@
-const nodemailer = require("nodemailer");
-const keys = require("../config/keys");
+import nodemailer from "nodemailer";
+import keys from "../config/keys.js";
 
 const transporter = nodemailer.createTransport({
   service: "gmail",
