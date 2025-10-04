@@ -1,0 +1,91 @@
+import nodemailer from "nodemailer";
+import keys from "../config/keys.js";
+import Item from "../models/Item.js";
+import User from "../models/user.js";
+
+export const sendEmail = async (req, res) => {
+  try {
+    const { itemId } = req.body;
+
+    // Find the item by ID
+    const item = await Item.findById(itemId).populate("location");
+    if (!item) {
+      return res.status(404).json({ msg: "Item not found" });
+    }
+
+    // Find the user who posted the item
+    const postedByUser = await User.findById(item.reportedBy);
+    if (!postedByUser) {
+      return res.status(404).json({ msg: "User not found" });
+    }
+
+    // Setup email transporter
+    const transporter = nodemailer.createTransport({
+      service: keys.SMTP_SERVICE, // e.g. "gmail"
+      auth: {
+        user: keys.SMTP_MAIL,
+        pass: keys.SMTP_PASS,
+      },
+    });
+
+    // Fetch all users except the one who posted
+    const recipients = await User.find({ _id: { $ne: postedByUser._id } });
+
+    // Prepare email content based on item type
+    let subject, messageHeader;
+    if (item.type === "lost") {
+      subject = `Lost Item Alert: ${item.title}`;
+      messageHeader = `<p>A new item has been reported as <b>LOST</b>.</p>`;
+    } else if (item.type === "found") {
+      subject = `Found Item Alert: ${item.title}`;
+      messageHeader = `<p>A new item has been reported as <b>FOUND</b>.</p>`;
+    } else {
+      return res.status(400).json({ msg: "Invalid item type" });
+    }
+     const contactHTML = `<p><b>Contact:</b> ${postedByUser.email}</p>`;
+    // Prepare image HTML (if photos exist)
+    let photoHTML = "";
+    if (item.photos && item.photos.length > 0) {
+      photoHTML = `
+        <div style="margin-top:10px;">
+          ${item.photos
+            .map(
+              (url) =>
+                `<img src="${url}" alt="Item Photo" style="max-width:200px; margin-right:10px; border-radius:8px;" />`
+            )
+            .join("")}
+        </div>
+      `;
+    }
+
+    // Final HTML email body
+    const htmlMessage = `
+      <div style="font-family:Arial, sans-serif; color:#333;">
+        <h2 style="color:#0077cc;">${subject}</h2>
+        ${messageHeader}
+        <p><b>Title:</b> ${item.title}</p>
+        <p><b>Location:</b> ${item.location?.placeName || "Not specified"}</p>
+        <p><b>Description:</b> ${item.description || "No description available"}</p>
+        ${photoHTML}
+        ${contactHTML}
+        <br/>
+        <p style="font-size:14px; color:#555;">- Lost & Found Portal</p>
+      </div>
+    `;
+
+    // Send email to all users except the poster
+    for (const user of recipients) {
+      await transporter.sendMail({
+        from: `"Lost & Found Portal" <${keys.SMTP_MAIL}>`,
+        to: user.email,
+        subject,
+        html: htmlMessage,
+      });
+    }
+
+    res.json({ msg: `Email with photos sent to ${recipients.length} users` });
+  } catch (err) {
+    console.error(err);
+    res.status(500).send("Server Error");
+  }
+};

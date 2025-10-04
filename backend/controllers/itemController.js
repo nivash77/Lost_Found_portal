@@ -1,8 +1,9 @@
 import Item from "../models/Item.js";
+import User from "../models/user.js";
 import axios from "axios";
 import FormData from "form-data";
 import keys from "../config/keys.js";
-
+import { sendEmail } from "./sendEmailController.js";
 
 export const addItem = async (req, res) => {
   try {
@@ -32,6 +33,10 @@ export const addItem = async (req, res) => {
     });
 
     await newItem.save();
+    sendEmail({ body: { itemId: newItem._id } }, { 
+  json: () => {}, 
+  status: () => ({ send: () => {} }) 
+});
     res.json(newItem);
   } catch (error) {
     console.error(error);
