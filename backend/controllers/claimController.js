@@ -2,6 +2,7 @@ import Claim from "../models/Claim.js";
 import Item from "../models/Item.js";
 import jwt from "jsonwebtoken";
 import { sendEmailForClaim } from "./sendEmailForClaim.js";
+import{ sendStatusEmail } from "./sendEmailForClaim.js";
 // Create a claim
 export const createClaim = async (req, res) => {
   try {
@@ -61,7 +62,7 @@ export const getClaims = async (req, res) => {
   }
 };
 
-// Approve / reject claim (admin only)
+// Approve
 export const updateClaimStatus = async (req, res) => {
   try {
     const { status } = req.body;
@@ -70,6 +71,7 @@ export const updateClaimStatus = async (req, res) => {
       { status },
       { new: true }
     );
+    sendStatusEmail(status,claim);
     res.json(claim);
   } catch (err) {
     console.error(err);

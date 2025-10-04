@@ -10,7 +10,7 @@ router.post("/", protect, createClaim);
 router.get("/", protect, getClaims);
 
 // Approve / reject claim
-router.put("/:id/status", protect, authorize("admin"), updateClaimStatus);
+router.put("/:id/status", protect, updateClaimStatus);
 
 export default router;
 
