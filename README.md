@@ -55,11 +55,13 @@ Lost_Found_portal/
 │   │   │   ├── itemController.js
 │   │   │   ├── claimController.js
 │   │   │   └── notificationController.js
+|   |   |   ├── sendEmaiController.js
+│   │   │   ├── sendEmailForClaim.js
+│   │   │   ├── errorHandle.js
+│   │   │   ├── locationController.js
 │   │   ├── middleware/       # Auth & error handling
 │   │   │   ├── authMiddleware.js
-│   │   │   └── errorHandler.js
 │   │   ├── utils/            # Helpers
-│   │   │   ├── sendEmail.js
 │   │   │   └── generateToken.js
 │   │   ├── app.js            # Express app setup
 │   │   └── index.js          # Server entry point
