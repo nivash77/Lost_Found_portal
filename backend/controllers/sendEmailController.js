@@ -2,7 +2,7 @@ import nodemailer from "nodemailer";
 import keys from "../config/keys.js";
 import Item from "../models/Item.js";
 import User from "../models/user.js";
-
+import Location from "../models/Location.js";
 export const sendEmail = async (req, res) => {
   try {
     const { itemId } = req.body;
@@ -57,6 +57,10 @@ export const sendEmail = async (req, res) => {
         </div>
       `;
     }
+    const location=await Location.findById(item.location);
+    if(!location){
+      return res.status(404).json({msg:"location not found"});
+    }
 
     // Final HTML email body
     const htmlMessage = `
@@ -64,7 +68,8 @@ export const sendEmail = async (req, res) => {
         <h2 style="color:#0077cc;">${subject}</h2>
         ${messageHeader}
         <p><b>Title:</b> ${item.title}</p>
-        <p><b>Location:</b> ${item.location?.placeName || "Not specified"}</p>
+        <p><b>Location:</b> ${location.address || "Not specified"}</p>
+        <p> <b>Coordinates:</b> Latitude: ${location.coordinates.latitude || "N/A"}, Longitude: ${location.coordinates.longitude || "N/A"}</p>
         <p><b>Description:</b> ${item.description || "No description available"}</p>
         ${photoHTML}
         ${contactHTML}

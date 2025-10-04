@@ -5,7 +5,7 @@ import { protect, authorize } from "../middleware/authMiddleware.js";
 
 
 // Add new location
-router.post("/", protect, authorize("admin"),addLocation);
+router.post("/", protect,addLocation);
 
 // Get all locations
 router.get("/", protect, getLocations);
