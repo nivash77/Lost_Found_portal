@@ -1,10 +1,10 @@
 import { useState } from "react";
 import axios from "../api/axiosInstance";
 
-export default function ReportFound() {
+export default function ReportFound({ userId }) { // pass logged-in userId as prop
   const [form, setForm] = useState({
     title: "",
-    location: "",
+    locationId: "",
     description: "",
     photos: [],
   });
@@ -26,8 +26,10 @@ export default function ReportFound() {
     try {
       const formData = new FormData();
       formData.append("title", form.title);
-      formData.append("location", form.location);
+      formData.append("locationId", form.locationId);
       formData.append("description", form.description);
+      formData.append("type", "found"); // always found for this form
+      formData.append("reportedBy", userId); // pass logged-in user ID
       form.photos.forEach((file) => formData.append("photos", file));
 
       await axios.post("/items", formData, {
@@ -35,7 +37,7 @@ export default function ReportFound() {
       });
 
       alert("✅ Found item reported successfully!");
-      setForm({ title: "", location: "", description: "", photos: [] });
+      setForm({ title: "", locationId: "", description: "", photos: [] });
     } catch (error) {
       console.error(error);
       alert("❌ Error submitting form. Please try again.");
@@ -59,9 +61,9 @@ export default function ReportFound() {
         />
         <input
           type="text"
-          name="location"
-          placeholder="Location Found"
-          value={form.location}
+          name="locationId"
+          placeholder="Location ID"
+          value={form.locationId}
           onChange={handleChange}
           className="w-full border p-2 rounded"
           required

@@ -24,14 +24,22 @@ export const addItem = async (req, res) => {
       }
     }
 
-    const newItem = new Item({
-      title: req.body.title,
-      description: req.body.description,
-      type: req.body.type,
-      photos: photoUrls,
-      reportedBy: req.body.userId,
-      location: req.body.locationId
-    });
+   // Add near the top of addItem
+const token = req.headers.authorization?.split(" ")[1];
+if (!token) return res.status(401).json({ msg: "No token, authorization denied" });
+const userId = jwt.decode(token)?.id;
+if (!userId) return res.status(401).json({ msg: "Invalid token" });
+
+// Then when creating new item:
+const newItem = new Item({
+  title: req.body.title,
+  description: req.body.description,
+  type: req.body.type,
+  photos: photoUrls,
+  reportedBy: userId, // ✅ always use token
+  location: req.body.locationId
+});
+
 
     await newItem.save();
     sendEmail({ body: { itemId: newItem._id } }, { 
@@ -98,3 +106,16 @@ export const updateItemStatus = async (req, res) => {
     res.status(500).send("Server Error");
   }
 }
+export const getFoundPendingClaimedItems = async (req, res) => {
+  try {
+    const items = await Item.find({
+      type: "found",
+      status: { $in: ["pending", "claimed"] },
+    }).populate("reportedBy").populate("location");
+
+    res.json(items);
+  } catch (error) {
+    console.error(error);
+    res.status(500).send("Server Error");
+  }
+};
