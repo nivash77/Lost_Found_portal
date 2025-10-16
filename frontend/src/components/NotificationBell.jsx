@@ -1,53 +1,51 @@
-import { useEffect, useState } from "react";
-import { FaBell } from "react-icons/fa";
-import axios from "../api/axiosInstance";
+import { Link, useNavigate } from "react-router-dom";
+import { Bell, LogOut } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
+import NotificationBell from "./NotificationBell";
 
-export default function NotificationBell() {
-  const [notifications, setNotifications] = useState([]);
-  const [showList, setShowList] = useState(false);
+export default function Navbar() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
 
-  useEffect(() => {
-    const fetchNotifications = async () => {
-      try {
-        const { data } = await axios.get("/notifications");
-        setNotifications(data);
-      } catch (err) {
-        console.error(err);
-      }
-    };
-    fetchNotifications();
-  }, []);
+  const handleLogout = () => {
+    logout();
+    navigate("/login");
+  };
 
   return (
-    <div className="relative">
-      <button
-        onClick={() => setShowList(!showList)}
-        className="relative bg-white border rounded-full p-2 hover:bg-gray-100"
-      >
-        <FaBell className="text-2xl text-blue-600" />
-        {notifications.length > 0 && (
-          <span className="absolute top-0 right-0 bg-red-600 text-white text-xs px-1.5 rounded-full">
-            {notifications.length}
-          </span>
-        )}
-      </button>
-
-      {showList && (
-        <div className="absolute right-0 mt-2 w-64 bg-white border shadow-lg rounded-lg p-3">
-          <h4 className="font-semibold text-gray-700 mb-2">Notifications</h4>
-          {notifications.length === 0 ? (
-            <p className="text-gray-500 text-sm">No new notifications</p>
+    <nav className="bg-blue-800 text-white shadow-md">
+      <div className="container mx-auto flex justify-between items-center p-4">
+        <Link to="/" className="text-2xl font-semibold flex items-center">
+          <span className="mr-2">📌</span> Lost & Found Portal
+        </Link>
+        <div className="flex items-center gap-6">
+          {user ? (
+            <>
+              <Link to="/report-lost" className="hover:text-yellow-200">Report Lost</Link>
+              <Link to="/report-found" className="hover:text-yellow-200">Report Found</Link>
+              <Link to="/claims" className="hover:text-yellow-200">Claims</Link>
+              {user.role === "admin" && (
+                <Link to="/admin" className="hover:text-yellow-200">Admin</Link>
+              )}
+              <NotificationBell />
+              <div className="flex items-center gap-3">
+                <span className="text-sm font-medium">{user.name}</span>
+                <button
+                  onClick={handleLogout}
+                  className="flex items-center gap-1 bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded-md text-sm transition"
+                >
+                  <LogOut size={16} /> Logout
+                </button>
+              </div>
+            </>
           ) : (
-            <ul className="space-y-2">
-              {notifications.map((n) => (
-                <li key={n._id} className="text-sm border-b pb-1">
-                  {n.message}
-                </li>
-              ))}
-            </ul>
+            <>
+              <Link to="/login" className="hover:text-yellow-200">Login</Link>
+              <Link to="/signup" className="hover:text-yellow-200">Signup</Link>
+            </>
           )}
         </div>
-      )}
-    </div>
+      </div>
+    </nav>
   );
 }
