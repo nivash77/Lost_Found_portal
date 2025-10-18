@@ -50,7 +50,7 @@ export const createClaim = async (req, res) => {
 export const getClaims = async (req, res) => {
   try {
     let claims;
-    if (req.user.role === "admin") {
+    if (!req.user._id) {
       claims = await Claim.find().populate("item").populate("claimedBy");
     } else {
       claims = await Claim.find({ claimedBy: req.user._id }).populate("item");

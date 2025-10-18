@@ -26,6 +26,7 @@ export const addItem = async (req, res) => {
 
    // Add near the top of addItem
 const token = req.headers.authorization?.split(" ")[1];
+console.log("Token:", token);
 if (!token) return res.status(401).json({ msg: "No token, authorization denied" });
 const userId = jwt.decode(token)?.id;
 if (!userId) return res.status(401).json({ msg: "Invalid token" });

@@ -1,3 +1,372 @@
+import React, { useState, useEffect } from "react";
+import axios from "../api/axiosInstance";
+import { motion, AnimatePresence } from "framer-motion";
+import { Search, MapPin, Calendar, ChevronDown, X } from "lucide-react";
+
+// ---- Claim Modal ----
+const ClaimModal = ({ item, onClose, onSubmit }) => {
+  const [reason, setReason] = useState("");
+
+  if (!item) return null;
+
+  const handleSubmit = () => {
+    if (!reason.trim()) return alert("Please enter a description for your claim.");
+    onSubmit(item._id, reason);
+    setReason("");
+  };
+
+  return (
+    <AnimatePresence>
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50"
+      >
+        <motion.div
+          initial={{ scale: 0.9, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          exit={{ scale: 0.9, opacity: 0 }}
+          className="bg-white rounded-2xl shadow-xl w-11/12 md:w-1/3 p-6 relative"
+        >
+          <button
+            onClick={onClose}
+            className="absolute top-3 right-3 text-gray-500 hover:text-gray-700"
+          >
+            <X size={22} />
+          </button>
+
+          <h2 className="text-xl font-bold text-gray-800 mb-4 text-center">
+            Claim “{item.title}”
+          </h2>
+          <p className="text-gray-600 mb-4 text-center">
+            Please provide a short description explaining how this item belongs to you.
+          </p>
+
+          <textarea
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder="Describe your claim..."
+            className="w-full border border-gray-300 rounded-lg p-3 h-28 resize-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+          />
+
+          <div className="flex justify-end gap-3 mt-5">
+            <button
+              onClick={onClose}
+              className="px-4 py-2 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={handleSubmit}
+              className="px-5 py-2 rounded-lg bg-blue-600 text-white font-semibold hover:bg-blue-700 transition"
+            >
+              Submit Claim
+            </button>
+          </div>
+        </motion.div>
+      </motion.div>
+    </AnimatePresence>
+  );
+};
+
+// ---- Item Details Modal ----
+const ItemModal = ({ item, onClose, onClaim }) => {
+  if (!item) return null;
+
+  return (
+    <AnimatePresence>
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50"
+      >
+        <motion.div
+          initial={{ y: 30, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          exit={{ y: 30, opacity: 0 }}
+          className="bg-white rounded-2xl shadow-xl w-11/12 md:w-1/2 max-h-[90vh] overflow-y-auto p-6 relative"
+        >
+          <button
+            onClick={onClose}
+            className="absolute top-3 right-3 text-gray-500 hover:text-gray-700"
+          >
+            <X size={22} />
+          </button>
+
+          {/* Image */}
+          {item.photos?.length > 0 && (
+            <img
+              src={item.photos[0]}
+              alt={item.title}
+              className="w-full h-64 object-cover rounded-lg mb-5"
+            />
+          )}
+
+          {/* Title */}
+          <h2 className="text-2xl font-bold text-gray-800 mb-2">
+            {item.title}
+          </h2>
+
+          {/* Info Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4 text-sm text-gray-700">
+            <div>
+              <strong>Type:</strong> {item.type?.toUpperCase()}
+            </div>
+            <div>
+              <strong>Status:</strong> {item.status}
+            </div>
+            <div>
+              <strong>Location:</strong> {item.location?.name || "Unknown"}
+            </div>
+            <div>
+              <strong>Date:</strong>{" "}
+              {new Date(item.createdAt).toLocaleDateString()}
+            </div>
+          </div>
+
+          <p className="text-gray-700 mb-5">{item.description}</p>
+
+          <div className="flex justify-end">
+            {item.type === "found" && (
+              <button
+                onClick={() => onClaim(item)}
+                className="bg-blue-600 text-white px-6 py-2 rounded-lg font-semibold hover:bg-blue-700 transition"
+              >
+                Claim This Item
+              </button>
+            )}
+          </div>
+        </motion.div>
+      </motion.div>
+    </AnimatePresence>
+  );
+};
+
+// ---- Item Card ----
+const ItemCard = ({ item, onViewDetails }) => (
+  <div className="bg-white rounded-xl shadow-md overflow-hidden border border-gray-200 hover:shadow-lg transition">
+    <div className="h-48 flex items-center justify-center overflow-hidden bg-gray-100">
+      {item.photos?.length > 0 ? (
+        <img
+          src={item.photos[0]}
+          alt={item.title}
+          className="w-full h-full object-cover"
+        />
+      ) : (
+        <span className="text-gray-400 font-medium">No Image</span>
+      )}
+    </div>
+
+    <div className="p-5">
+      <p className="text-xs font-semibold uppercase text-gray-500 mb-1">
+        {item.type}
+      </p>
+      <h3 className="text-xl font-bold text-gray-900 mb-1">{item.title}</h3>
+      <p className="text-sm text-gray-600 mb-4 line-clamp-2">
+        {item.description}
+      </p>
+
+      <div className="space-y-1 text-sm text-gray-600 mb-5">
+        <div className="flex items-center">
+          <MapPin size={16} className="mr-2 text-gray-400" />
+          <span>{item.location?.name || "Unknown"}</span>
+        </div>
+        <div className="flex items-center">
+          <Calendar size={16} className="mr-2 text-gray-400" />
+          <span>{new Date(item.createdAt).toDateString()}</span>
+        </div>
+      </div>
+
+      <button
+        onClick={() => onViewDetails(item)}
+        className="text-blue-600 hover:text-blue-800 flex items-center text-sm font-semibold transition"
+      >
+        View Details <span className="ml-1 text-blue-600">→</span>
+      </button>
+    </div>
+  </div>
+);
+
+// ---- Main Home Page ----
+export default function Home() {
+  const [items, setItems] = useState([]);
+  const [locations, setLocations] = useState([]);
+
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedItem, setSelectedItem] = useState(null);
+  const [claimItem, setClaimItem] = useState(null);
+
+  const [selectedStatus, setSelectedStatus] = useState("All Status");
+  const [selectedCategory, setSelectedCategory] = useState("All Categories");
+  const [selectedLocation, setSelectedLocation] = useState("All Locations");
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const token = localStorage.getItem("token");
+        const [itemsRes, locationsRes] = await Promise.all([
+          axios.get("/items", { headers: { Authorization: `Bearer ${token}` } }),
+          axios.get("/locations", { headers: { Authorization: `Bearer ${token}` } }),
+        ]);
+        setItems(itemsRes.data);
+        setLocations(locationsRes.data);
+      } catch (err) {
+        console.error("Error fetching data:", err);
+      }
+    };
+    fetchData();
+  }, []);
+
+  const handleClaimSubmit = async (itemId, description) => {
+    try {
+      const token = localStorage.getItem("token");
+      const res = await axios.post(
+        "/claims",
+        { itemId, description },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      alert(res.data.message || "Claim submitted successfully!");
+      setClaimItem(null);
+      setSelectedItem(null);
+    } catch (err) {
+      if (err.response?.status === 409) {
+        alert("You have already submitted a claim for this item.");
+      } else {
+        alert(err.response?.data?.msg || "Failed to claim item");
+      }
+    }
+  };
+
+  // Filter logic
+  const filteredItems = items.filter((item) => {
+    const matchesSearch = item.title
+      ?.toLowerCase()
+      .includes(searchTerm.toLowerCase());
+    const matchesStatus =
+      selectedStatus === "All Status" ||
+      item.status?.toLowerCase() === selectedStatus.toLowerCase();
+    const matchesCategory =
+      selectedCategory === "All Categories" ||
+      item.category?.toLowerCase() === selectedCategory.toLowerCase();
+    const matchesLocation =
+      selectedLocation === "All Locations" ||
+      item.location?.name === selectedLocation ||
+      item.location?.address === selectedLocation;
+
+    return (
+      matchesSearch && matchesStatus && matchesCategory && matchesLocation
+    );
+  });
+
+  return (
+    <div className="min-h-screen bg-gray-50 p-6 lg:p-8">
+      {/* Search and Filter Bar */}
+      <div className="flex flex-col md:flex-row gap-4 mb-8">
+        <div className="relative flex-1">
+          <Search
+            size={20}
+            className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
+          />
+          <input
+            type="text"
+            placeholder="Search items..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full pl-10 pr-4 py-3 bg-white border border-gray-300 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500 transition duration-150"
+          />
+        </div>
+
+        {/* Filters */}
+        <div className="flex gap-4 flex-wrap md:flex-nowrap">
+          <FilterDropdown
+            label="All Status"
+            value={selectedStatus}
+            options={["Lost", "Found"]}
+            onChange={setSelectedStatus}
+          />
+          <FilterDropdown
+            label="All Categories"
+            value={selectedCategory}
+            options={["Electronics", "Documents", "Accessories"]}
+            onChange={setSelectedCategory}
+          />
+          <FilterDropdown
+            label="All Locations"
+            value={selectedLocation}
+            options={locations.map(
+              (loc) => loc.name || loc.address || "Unknown"
+            )}
+            onChange={setSelectedLocation}
+          />
+        </div>
+      </div>
+
+      {/* Item Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-6">
+        {filteredItems.length > 0 ? (
+          filteredItems.map((item) => (
+            <ItemCard
+              key={item._id}
+              item={item}
+              onViewDetails={setSelectedItem}
+            />
+          ))
+        ) : (
+          <p className="col-span-full text-center text-gray-500 p-8">
+            No items found matching your search or filters.
+          </p>
+        )}
+      </div>
+
+      {/* Modals */}
+      <ItemModal
+        item={selectedItem}
+        onClose={() => setSelectedItem(null)}
+        onClaim={(item) => setClaimItem(item)}
+      />
+
+      <ClaimModal
+        item={claimItem}
+        onClose={() => setClaimItem(null)}
+        onSubmit={handleClaimSubmit}
+      />
+    </div>
+  );
+}
+
+// --- Reusable Dropdown ---
+const FilterDropdown = ({ label, value, options, onChange }) => (
+  <div className="relative w-full md:w-auto min-w-[160px]">
+    <select
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      className="appearance-none w-full bg-white border border-gray-300 text-gray-700 py-3 px-4 pr-8 rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 transition duration-150"
+    >
+      <option>{label}</option>
+      {options.map((opt) => (
+        <option key={opt} value={opt}>
+          {opt}
+        </option>
+      ))}
+    </select>
+    <ChevronDown
+      size={18}
+      className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 pointer-events-none"
+    />
+  </div>
+);
+
+
+
+
+
+
+
+
+
+
 // // import { Link } from "react-router-dom";
 
 // // export default function Home() {
@@ -102,178 +471,178 @@
 
 // frontend/src/pages/Home.jsx (Item Browsing/Searching Page)
 
-import React, { useState, useEffect } from 'react';
-import axios from '../api/axiosInstance'; // Use this for actual data fetching
-import { Search, MapPin, Calendar, ChevronDown } from 'lucide-react';
+// import React, { useState, useEffect } from 'react';
+// import axios from '../api/axiosInstance'; // Use this for actual data fetching
+// import { Search, MapPin, Calendar, ChevronDown } from 'lucide-react';
 
-// --- FINAL CORRECTED IMAGE IMPORTS ---
-// Uses the file path and name confirmed in your project structure: idcard.jpg
-import iPhoneImage from '../assets/img/iphone.jpg'; 
-import WalletImage from '../assets/img/wallet.jpg';
-import IDCardImage from '../assets/img/idcard.jpg'; 
-// -------------------------------------------------------------
+// // --- FINAL CORRECTED IMAGE IMPORTS ---
+// // Uses the file path and name confirmed in your project structure: idcard.jpg
+// import iPhoneImage from '../assets/img/iphone.jpg'; 
+// import WalletImage from '../assets/img/wallet.jpg';
+// import IDCardImage from '../assets/img/idcard.jpg'; 
+// // -------------------------------------------------------------
 
-// --- MOCK DATA ---
-const mockItems = [
-    { 
-        id: 1, 
-        name: 'iPhone 14 Pro', 
-        category: 'electronics', 
-        location: 'Main Library, 2nd Floor', 
-        date: 'Jan 15, 2024',
-        status: 'Lost',
-        description: 'Black iPhone 14 Pro with cracked screen protector',
-        imageUrl: iPhoneImage
-    },
-    { 
-        id: 2, 
-        name: 'Student ID Card', 
-        category: 'documents', 
-        location: 'Student Center', 
-        date: 'Jan 14, 2024',
-        status: 'Found',
-        description: 'Blue student ID card with photo',
-        imageUrl: IDCardImage // Correctly pointing to idcard.jpg
-    },
-    { 
-        id: 3, 
-        name: 'Leather Wallet', 
-        category: 'accessories', 
-        location: 'Cafeteria', 
-        date: 'Jan 13, 2024',
-        status: 'Found',
-        description: 'Brown leather wallet with cards inside',
-        imageUrl: WalletImage
-    }
-];
-// -------------------------------------------------------------
+// // --- MOCK DATA ---
+// const mockItems = [
+//     { 
+//         id: 1, 
+//         name: 'iPhone 14 Pro', 
+//         category: 'electronics', 
+//         location: 'Main Library, 2nd Floor', 
+//         date: 'Jan 15, 2024',
+//         status: 'Lost',
+//         description: 'Black iPhone 14 Pro with cracked screen protector',
+//         imageUrl: iPhoneImage
+//     },
+//     { 
+//         id: 2, 
+//         name: 'Student ID Card', 
+//         category: 'documents', 
+//         location: 'Student Center', 
+//         date: 'Jan 14, 2024',
+//         status: 'Found',
+//         description: 'Blue student ID card with photo',
+//         imageUrl: IDCardImage // Correctly pointing to idcard.jpg
+//     },
+//     { 
+//         id: 3, 
+//         name: 'Leather Wallet', 
+//         category: 'accessories', 
+//         location: 'Cafeteria', 
+//         date: 'Jan 13, 2024',
+//         status: 'Found',
+//         description: 'Brown leather wallet with cards inside',
+//         imageUrl: WalletImage
+//     }
+// ];
+// // -------------------------------------------------------------
 
-// Helper component for the item card
-const ItemCard = ({ item }) => {
-    // If no image URL is provided, use a gray background placeholder.
-    const imagePlaceholderColor = item.imageUrl ? '' : 'bg-gray-100';
+// // Helper component for the item card
+// const ItemCard = ({ item }) => {
+//     // If no image URL is provided, use a gray background placeholder.
+//     const imagePlaceholderColor = item.imageUrl ? '' : 'bg-gray-100';
 
-    return (
-        <div className="bg-white rounded-xl shadow-md overflow-hidden border border-gray-200">
-            {/* Image Section */}
-            <div className={`h-48 flex items-center justify-center overflow-hidden ${imagePlaceholderColor}`}>
-                {item.imageUrl ? (
-                    <img 
-                        src={item.imageUrl} 
-                        alt={item.name} 
-                        className="w-full h-full object-cover" 
-                    />
-                ) : (
-                    <span className="text-gray-400 font-medium">No Image</span>
-                )}
-            </div>
+//     return (
+//         <div className="bg-white rounded-xl shadow-md overflow-hidden border border-gray-200">
+//             {/* Image Section */}
+//             <div className={`h-48 flex items-center justify-center overflow-hidden ${imagePlaceholderColor}`}>
+//                 {item.imageUrl ? (
+//                     <img 
+//                         src={item.imageUrl} 
+//                         alt={item.name} 
+//                         className="w-full h-full object-cover" 
+//                     />
+//                 ) : (
+//                     <span className="text-gray-400 font-medium">No Image</span>
+//                 )}
+//             </div>
 
-            {/* Content Section */}
-            <div className="p-5">
-                {/* Category label */}
-                <p className="text-xs font-semibold uppercase text-gray-500 mb-1">{item.category}</p>
+//             {/* Content Section */}
+//             <div className="p-5">
+//                 {/* Category label */}
+//                 <p className="text-xs font-semibold uppercase text-gray-500 mb-1">{item.category}</p>
                 
-                {/* Item Name */}
-                <h3 className="text-xl font-bold text-gray-900 mb-1">{item.name}</h3>
+//                 {/* Item Name */}
+//                 <h3 className="text-xl font-bold text-gray-900 mb-1">{item.name}</h3>
                 
-                {/* Description */}
-                <p className="text-sm text-gray-600 mb-4">{item.description}</p>
+//                 {/* Description */}
+//                 <p className="text-sm text-gray-600 mb-4">{item.description}</p>
                 
-                {/* Location and Date Details */}
-                <div className="space-y-1 text-sm text-gray-600 mb-5">
-                    <div className="flex items-center">
-                        <MapPin size={16} className="mr-2 text-gray-400" />
-                        <span>{item.location}</span>
-                    </div>
-                    <div className="flex items-center">
-                        <Calendar size={16} className="mr-2 text-gray-400" />
-                        <span>{item.date}</span>
-                    </div>
-                </div>
+//                 {/* Location and Date Details */}
+//                 <div className="space-y-1 text-sm text-gray-600 mb-5">
+//                     <div className="flex items-center">
+//                         <MapPin size={16} className="mr-2 text-gray-400" />
+//                         <span>{item.location}</span>
+//                     </div>
+//                     <div className="flex items-center">
+//                         <Calendar size={16} className="mr-2 text-gray-400" />
+//                         <span>{item.date}</span>
+//                     </div>
+//                 </div>
 
-                {/* View Details Button */}
-                <button 
-                    className="text-blue-600 hover:text-blue-800 flex items-center text-sm font-semibold transition"
-                >
-                    View Details
-                    <span className="ml-1 text-blue-600">→</span>
-                </button>
-            </div>
-        </div>
-    );
-};
+//                 {/* View Details Button */}
+//                 <button 
+//                     className="text-blue-600 hover:text-blue-800 flex items-center text-sm font-semibold transition"
+//                 >
+//                     View Details
+//                     <span className="ml-1 text-blue-600">→</span>
+//                 </button>
+//             </div>
+//         </div>
+//     );
+// };
 
 
-export default function Home() {
-    const [items, setItems] = useState(mockItems); 
-    const [searchTerm, setSearchTerm] = useState('');
+// export default function Home() {
+//     const [items, setItems] = useState(mockItems); 
+//     const [searchTerm, setSearchTerm] = useState('');
 
-    const [selectedStatus, setSelectedStatus] = useState('All Status');
-    const [selectedCategory, setSelectedCategory] = useState('All Categories');
-    const [selectedLocation, setSelectedLocation] = useState('All Locations');
+//     const [selectedStatus, setSelectedStatus] = useState('All Status');
+//     const [selectedCategory, setSelectedCategory] = useState('All Categories');
+//     const [selectedLocation, setSelectedLocation] = useState('All Locations');
 
-    // NOTE: Add your useEffect hook here to fetch real data from the backend:
-    /*
-    useEffect(() => {
-        axios.get('/api/items/browse')
-            .then(res => setItems(res.data))
-            .catch(err => console.error("Error fetching items:", err));
-    }, []);
-    */
+//     // NOTE: Add your useEffect hook here to fetch real data from the backend:
+//     /*
+//     useEffect(() => {
+//         axios.get('/api/items/browse')
+//             .then(res => setItems(res.data))
+//             .catch(err => console.error("Error fetching items:", err));
+//     }, []);
+//     */
 
-    return (
-        <div className="min-h-screen bg-gray-50 p-6 lg:p-8">
+//     return (
+//         <div className="min-h-screen bg-gray-50 p-6 lg:p-8">
             
-            {/* 1. Search and Filter Bar */}
-            <div className="flex flex-col md:flex-row gap-4 mb-8">
+//             {/* 1. Search and Filter Bar */}
+//             <div className="flex flex-col md:flex-row gap-4 mb-8">
                 
-                {/* Search Input */}
-                <div className="relative flex-1">
-                    <Search size={20} className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
-                    <input
-                        type="text"
-                        placeholder="Search items..."
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                        className="w-full pl-10 pr-4 py-3 bg-white border border-gray-300 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500 transition duration-150"
-                    />
-                </div>
+//                 {/* Search Input */}
+//                 <div className="relative flex-1">
+//                     <Search size={20} className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+//                     <input
+//                         type="text"
+//                         placeholder="Search items..."
+//                         value={searchTerm}
+//                         onChange={(e) => setSearchTerm(e.target.value)}
+//                         className="w-full pl-10 pr-4 py-3 bg-white border border-gray-300 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500 transition duration-150"
+//                     />
+//                 </div>
 
-                {/* Dropdowns (Filters) */}
-                <div className="flex gap-4 flex-wrap md:flex-nowrap">
-                    {
-                        [
-                            { value: selectedStatus, setValue: setSelectedStatus, label: 'All Status', options: ['Lost', 'Found'] },
-                            { value: selectedCategory, setValue: setSelectedCategory, label: 'All Categories', options: ['Electronics', 'Documents', 'Accessories'] },
-                            { value: selectedLocation, setValue: setSelectedLocation, label: 'All Locations', options: ['Library', 'Cafeteria', 'Student Center'] },
-                        ].map((filter) => (
-                            <div key={filter.label} className="relative w-full md:w-auto min-w-[160px]">
-                                <select 
-                                    value={filter.value}
-                                    onChange={(e) => filter.setValue(e.target.value)}
-                                    className="appearance-none w-full bg-white border border-gray-300 text-gray-700 py-3 px-4 pr-8 rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 transition duration-150"
-                                >
-                                    <option>{filter.label}</option>
-                                    {filter.options.map(opt => <option key={opt} value={opt}>{opt}</option>)}
-                                </select>
-                                <ChevronDown size={18} className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 pointer-events-none" />
-                            </div>
-                        ))
-                    }
-                </div>
-            </div>
+//                 {/* Dropdowns (Filters) */}
+//                 <div className="flex gap-4 flex-wrap md:flex-nowrap">
+//                     {
+//                         [
+//                             { value: selectedStatus, setValue: setSelectedStatus, label: 'All Status', options: ['Lost', 'Found'] },
+//                             { value: selectedCategory, setValue: setSelectedCategory, label: 'All Categories', options: ['Electronics', 'Documents', 'Accessories'] },
+//                             { value: selectedLocation, setValue: setSelectedLocation, label: 'All Locations', options: ['Library', 'Cafeteria', 'Student Center'] },
+//                         ].map((filter) => (
+//                             <div key={filter.label} className="relative w-full md:w-auto min-w-[160px]">
+//                                 <select 
+//                                     value={filter.value}
+//                                     onChange={(e) => filter.setValue(e.target.value)}
+//                                     className="appearance-none w-full bg-white border border-gray-300 text-gray-700 py-3 px-4 pr-8 rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 transition duration-150"
+//                                 >
+//                                     <option>{filter.label}</option>
+//                                     {filter.options.map(opt => <option key={opt} value={opt}>{opt}</option>)}
+//                                 </select>
+//                                 <ChevronDown size={18} className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 pointer-events-none" />
+//                             </div>
+//                         ))
+//                     }
+//                 </div>
+//             </div>
 
-            {/* 2. Item Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-6">
-                {items.length > 0 ? (
-                    items.map(item => (
-                        <ItemCard key={item.id} item={item} />
-                    ))
-                ) : (
-                    <p className="col-span-full text-center text-gray-500 p-8">No items found matching your search or filters.</p>
-                )}
-            </div>
+//             {/* 2. Item Grid */}
+//             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-6">
+//                 {items.length > 0 ? (
+//                     items.map(item => (
+//                         <ItemCard key={item.id} item={item} />
+//                     ))
+//                 ) : (
+//                     <p className="col-span-full text-center text-gray-500 p-8">No items found matching your search or filters.</p>
+//                 )}
+//             </div>
             
-        </div>
-    );
-}
+//         </div>
+//     );
+// }

@@ -91,6 +91,7 @@ export default function Login() {
       const data = await res.json();
       if (res.ok) {
         login(data.user);
+        localStorage.setItem("token", data.token); // Store token in localStorage
         navigate("/");
       } else {
         alert(data.message || "Invalid credentials");
@@ -172,16 +173,16 @@ export default function Login() {
           </form>
 
           {/* Social Media Links */}
-          <p className="text-center text-sm text-gray-500 mt-6 mb-4">or Connect with Social Media</p>
+          {/* <p className="text-center text-sm text-gray-500 mt-6 mb-4">or Connect with Social Media</p> */}
           
-          <div className="space-y-3">
+          {/* <div className="space-y-3">
             <button className="w-full flex items-center justify-center py-2 border border-blue-400 text-blue-400 rounded-lg hover:bg-blue-50 transition duration-150">
               <FaTwitter className="mr-2" /> Sign In With Twitter
             </button>
             <button className="w-full flex items-center justify-center py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition duration-150">
               <FaFacebookF className="mr-2" /> Sign In With Facebook
             </button>
-          </div>
+          </div> */}
 
           {/* Signup Link */}
           <p className="text-sm text-center mt-6">

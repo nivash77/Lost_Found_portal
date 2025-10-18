@@ -128,8 +128,9 @@ export default function Signup() {
         headers: { "Content-Type": "application/json" },
       });
 
-      alert("Signup successful! Please log in.");
-      navigate("/login");
+      alert("Signup successful!");
+      localStorage.setItem("token", res.data.token); // Store token in localStorage
+      navigate("/");
     } catch (err) {
       console.error(err);
       const msg =

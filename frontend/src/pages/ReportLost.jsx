@@ -96,7 +96,7 @@
 
 import { useState } from "react";
 import axios from "../api/axiosInstance";
-
+import { useNavigate } from "react-router-dom";
 export default function ReportLost({ userId }) { // pass logged-in userId as prop
   const [form, setForm] = useState({
     title: "",
@@ -107,7 +107,7 @@ export default function ReportLost({ userId }) { // pass logged-in userId as pro
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState(null); // For custom feedback message
   const [isSuccess, setIsSuccess] = useState(false); // To style message
-
+  const navigate = useNavigate();
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
@@ -136,13 +136,14 @@ export default function ReportLost({ userId }) { // pass logged-in userId as pro
       await new Promise(resolve => setTimeout(resolve, 1500)); 
       
       // Real API call:
-      // await axios.post("/items", formData, {
-      //   headers: { "Content-Type": "multipart/form-data" },
-      // });
+      await axios.post("/items", formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
 
       setMessage("✅ Lost item reported successfully! (Mock Submission)");
       setIsSuccess(true);
       setForm({ title: "", locationId: "", description: "", photos: [] });
+      navigate("/");
     } catch (error) {
       console.error("Error submitting form:", error);
       setMessage("❌ Error submitting form. Please try again. (Mock Failure)");

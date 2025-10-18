@@ -146,18 +146,18 @@ export default function Navbar() {
               <div className="flex items-center gap-4">
                 
                 {/* Search Icon */}
-                <button className="text-gray-600 hover:text-blue-600 transition duration-150">
+                {/* <button className="text-gray-600 hover:text-blue-600 transition duration-150">
                     <Search size={20} />
-                </button>
+                </button> */}
 
                 {/* Notification Bell with Red Badge */}
-                <div className="relative">
+                {/* <div className="relative">
                   <Bell className="cursor-pointer text-gray-600 hover:text-blue-600" size={20} />
                   <span className="absolute top-0 right-0 transform translate-x-1 -translate-y-1 w-2 h-2 bg-red-500 rounded-full border-2 border-white"></span>
-                </div>
+                </div> */}
 
                 {/* Profile Icon */}
-                <Link to="/profile-page" className="text-gray-600 hover:text-blue-600 p-1 rounded-full transition duration-150">
+                <Link to="/profile" className="text-gray-600 hover:text-blue-600 p-1 rounded-full transition duration-150">
                     <User size={20} />
                 </Link>
                 

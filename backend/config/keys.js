@@ -5,6 +5,6 @@ const keys={
        imgbbAPIKey: "9d0eb41e71c034f9e1325d22045b98cc",
        SMTP_SERVICE:"Gmail",
     SMTP_MAIL:"nivashmareesh07@gmail.com",
-   SMTP_PASS: "yvwmzfqjsseqcjnp"
+   SMTP_PASS: "yszezlhktiyexkcz"
 };
 export default keys;
