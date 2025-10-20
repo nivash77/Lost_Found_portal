@@ -9,6 +9,9 @@ import claimRoutes from "./routes/claimRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
 import locationRoutes from "./routes/locationRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
+import configRoutes from "./routes/configRoutes.js";
+
+
 dotenv.config();
 
 const app = express();
@@ -22,8 +25,7 @@ app.use(express.json());
 
 
 
-
-
+app.use("/api/config", configRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/items", itemRoutes);
 app.use("/api/claims", claimRoutes);

@@ -71,8 +71,17 @@ const ClaimModal = ({ item, onClose, onSubmit }) => {
 };
 
 // ---- Item Details Modal ----
-const ItemModal = ({ item, onClose, onClaim }) => {
+const ItemModal = ({ item, onClose, onClaim, userId }) => {
   if (!item) return null;
+
+  const userAlreadyClaimed =
+    item.claims?.some((claim) => claim.user === userId) || false;
+
+  const isClaimable =
+    item.type === "found" &&
+    item.status !== "resolved" &&
+    item.status !== "claimed" &&
+    !userAlreadyClaimed;
 
   return (
     <AnimatePresence>
@@ -105,9 +114,7 @@ const ItemModal = ({ item, onClose, onClaim }) => {
           )}
 
           {/* Title */}
-          <h2 className="text-2xl font-bold text-gray-800 mb-2">
-            {item.title}
-          </h2>
+          <h2 className="text-2xl font-bold text-gray-800 mb-2">{item.title}</h2>
 
           {/* Info Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4 text-sm text-gray-700">
@@ -130,12 +137,33 @@ const ItemModal = ({ item, onClose, onClaim }) => {
 
           <div className="flex justify-end">
             {item.type === "found" && (
-              <button
-                onClick={() => onClaim(item)}
-                className="bg-blue-600 text-white px-6 py-2 rounded-lg font-semibold hover:bg-blue-700 transition"
-              >
-                Claim This Item
-              </button>
+              <>
+                {item.status === "resolved" ? (
+                  <p className="text-green-600 font-semibold">
+                    This item has been resolved.
+                  </p>
+                ) : item.status === "claimed" ? (
+                  <p className="text-yellow-600 font-semibold">
+                    This item has already been claimed.
+                  </p>
+                ) : userAlreadyClaimed ? (
+                  <p className="text-yellow-600 font-semibold">
+                    You already claimed this item.
+                  </p>
+                ) : (
+                  <button
+                    onClick={() => onClaim(item)}
+                    disabled={!isClaimable}
+                    className={`px-6 py-2 rounded-lg font-semibold transition ${
+                      isClaimable
+                        ? "bg-blue-600 text-white hover:bg-blue-700"
+                        : "bg-gray-300 text-gray-600 cursor-not-allowed"
+                    }`}
+                  >
+                    Claim This Item
+                  </button>
+                )}
+              </>
             )}
           </div>
         </motion.div>
@@ -163,6 +191,19 @@ const ItemCard = ({ item, onViewDetails }) => (
       <p className="text-xs font-semibold uppercase text-gray-500 mb-1">
         {item.type}
       </p>
+
+      {/* Status badge */}
+      {item.status === "resolved" && (
+        <span className="inline-block bg-green-100 text-green-700 text-xs font-semibold px-2 py-1 rounded mb-2">
+          Resolved
+        </span>
+      )}
+      {item.status === "claimed" && (
+        <span className="inline-block bg-yellow-100 text-yellow-700 text-xs font-semibold px-2 py-1 rounded mb-2">
+          Claimed
+        </span>
+      )}
+
       <h3 className="text-xl font-bold text-gray-900 mb-1">{item.title}</h3>
       <p className="text-sm text-gray-600 mb-4 line-clamp-2">
         {item.description}
@@ -193,25 +234,29 @@ const ItemCard = ({ item, onViewDetails }) => (
 export default function Home() {
   const [items, setItems] = useState([]);
   const [locations, setLocations] = useState([]);
+  const [userId, setUserId] = useState(null);
 
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedItem, setSelectedItem] = useState(null);
   const [claimItem, setClaimItem] = useState(null);
 
-  const [selectedStatus, setSelectedStatus] = useState("All Status");
-  const [selectedCategory, setSelectedCategory] = useState("All Categories");
+  const [selectedType, setSelectedType] = useState("All Status");
+  const [selectedCategory] = useState("All Categories");
   const [selectedLocation, setSelectedLocation] = useState("All Locations");
+  const [selectedStatus, setSelectedStatus] = useState("All Item Status");
 
   useEffect(() => {
     const fetchData = async () => {
       try {
         const token = localStorage.getItem("token");
-        const [itemsRes, locationsRes] = await Promise.all([
+        const [itemsRes, locationsRes, userRes] = await Promise.all([
           axios.get("/items", { headers: { Authorization: `Bearer ${token}` } }),
           axios.get("/locations", { headers: { Authorization: `Bearer ${token}` } }),
+          axios.get("/users/me", { headers: { Authorization: `Bearer ${token}` } }),
         ]);
         setItems(itemsRes.data);
         setLocations(locationsRes.data);
+        setUserId(userRes.data._id);
       } catch (err) {
         console.error("Error fetching data:", err);
       }
@@ -241,23 +286,19 @@ export default function Home() {
 
   // Filter logic
   const filteredItems = items.filter((item) => {
-    const matchesSearch = item.title
-      ?.toLowerCase()
-      .includes(searchTerm.toLowerCase());
-    const matchesStatus =
-      selectedStatus === "All Status" ||
-      item.status?.toLowerCase() === selectedStatus.toLowerCase();
-    const matchesCategory =
-      selectedCategory === "All Categories" ||
-      item.category?.toLowerCase() === selectedCategory.toLowerCase();
+    const matchesSearch = item.title?.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesType =
+      selectedType === "All Status" ||
+      item.type?.toLowerCase() === selectedType.toLowerCase();
     const matchesLocation =
       selectedLocation === "All Locations" ||
       item.location?.name === selectedLocation ||
       item.location?.address === selectedLocation;
+    const matchesItemStatus =
+      selectedStatus === "All Item Status" ||
+      item.status?.toLowerCase() === selectedStatus.toLowerCase();
 
-    return (
-      matchesSearch && matchesStatus && matchesCategory && matchesLocation
-    );
+    return matchesSearch && matchesType && matchesLocation && matchesItemStatus;
   });
 
   return (
@@ -282,15 +323,15 @@ export default function Home() {
         <div className="flex gap-4 flex-wrap md:flex-nowrap">
           <FilterDropdown
             label="All Status"
-            value={selectedStatus}
+            value={selectedType}
             options={["Lost", "Found"]}
-            onChange={setSelectedStatus}
+            onChange={setSelectedType}
           />
           <FilterDropdown
-            label="All Categories"
-            value={selectedCategory}
-            options={["Electronics", "Documents", "Accessories"]}
-            onChange={setSelectedCategory}
+            label="All Item Status"
+            value={selectedStatus}
+            options={["pending", "claimed", "resolved"]}
+            onChange={setSelectedStatus}
           />
           <FilterDropdown
             label="All Locations"
@@ -307,11 +348,7 @@ export default function Home() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-6">
         {filteredItems.length > 0 ? (
           filteredItems.map((item) => (
-            <ItemCard
-              key={item._id}
-              item={item}
-              onViewDetails={setSelectedItem}
-            />
+            <ItemCard key={item._id} item={item} onViewDetails={setSelectedItem} />
           ))
         ) : (
           <p className="col-span-full text-center text-gray-500 p-8">
@@ -323,6 +360,7 @@ export default function Home() {
       {/* Modals */}
       <ItemModal
         item={selectedItem}
+        userId={userId}
         onClose={() => setSelectedItem(null)}
         onClaim={(item) => setClaimItem(item)}
       />
