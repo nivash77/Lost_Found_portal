@@ -2,6 +2,23 @@ import nodemailer from "nodemailer";
 import keys from "../config/keys.js";
 import Item from "../models/Item.js";
 import User from "../models/user.js";
+import Location from "../models/Location.js"; // important for populate
+
+// ---- Reusable transporter ----
+const transporter = nodemailer.createTransport({
+  host: "smtp.gmail.com",
+  port: 465,
+  secure: true,
+  auth: {
+    user: keys.SMTP_MAIL,
+    pass: keys.SMTP_PASS, // Gmail App Password
+  },
+  tls: {
+    rejectUnauthorized: false, // ignore self-signed certs in dev
+  },
+  logger: true,
+  debug: true,
+});
 
 // ---- Send email for a new claim ----
 export const sendEmailForClaim = async (itemId, claim) => {
@@ -18,20 +35,9 @@ export const sendEmailForClaim = async (itemId, claim) => {
     const claimedByUser = await User.findById(claim.claimedBy);
     if (!claimedByUser) throw new Error("Claimed by user not found");
 
-    // Use secure SSL connection (port 465) instead of service shortcut
-    const transporter = nodemailer.createTransport({
-      host: "smtp.gmail.com",
-      port: 465,
-      secure: true, // must be true for port 465
-      auth: {
-        user: keys.SMTP_MAIL,
-        pass: keys.SMTP_PASS, // Use Gmail App Password
-      },
-    });
-
     const photoHTML = item.photos
       ?.map(
-        url =>
+        (url) =>
           `<img src="${url}" alt="Item Photo" style="max-width:200px; margin-right:10px; border-radius:8px;" />`
       )
       .join("") || "";
@@ -78,30 +84,10 @@ export const sendStatusEmail = async (status, claim) => {
 
     let message;
     if (status === "approved") {
-      message = `Dear ${claimedByUser.name},
-
-Congratulations! Your claim on the item "${item.title}" has been approved. Please contact ${foundByUser.email}.
-
-Regards,
-Lost & Found Portal`;
+      message = `Dear ${claimedByUser.name},\n\nCongratulations! Your claim on the item "${item.title}" has been approved. Please contact ${foundByUser.email}.\n\nRegards,\nLost & Found Portal`;
     } else {
-      message = `Dear ${claimedByUser.name},
-
-Your claim on the item "${item.title}" has been ${status}.
-
-Regards,
-Lost & Found Portal`;
+      message = `Dear ${claimedByUser.name},\n\nYour claim on the item "${item.title}" has been ${status}.\n\nRegards,\nLost & Found Portal`;
     }
-
-    const transporter = nodemailer.createTransport({
-      host: "smtp.gmail.com",
-      port: 465,
-      secure: true,
-      auth: {
-        user: keys.SMTP_MAIL,
-        pass: keys.SMTP_PASS, // Gmail App Password
-      },
-    });
 
     await transporter.sendMail({
       from: `"Lost & Found Portal" <${keys.SMTP_MAIL}>`,

@@ -1,52 +1,113 @@
-import { useState, useCallback } from "react";
-import { GoogleMap, useLoadScript, Marker } from "@react-google-maps/api";
+import { useState, useEffect, useRef } from "react";
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
 import axios from "../api/axiosInstance";
 
-export default function MapModal({ googleMapsAPIKey, onClose, onSelectLocation }) {
-  const { isLoaded } = useLoadScript({ googleMapsApiKey: googleMapsAPIKey });
+export default function MapModal({ onClose, onSelectLocation }) {
+  const [map, setMap] = useState(null);
   const [marker, setMarker] = useState(null);
   const [selectedPlace, setSelectedPlace] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState([]);
+  const searchTimeout = useRef(null);
 
-  const tamilNaduCenter = { lat: 11.1271, lng: 78.6569 };
+  const tamilNaduCenter = [11.1271, 78.6569];
 
-  // Single click sets marker and fetches address
-  const handleMapClick = useCallback(async (event) => {
-    const lat = event.latLng.lat();
-    const lng = event.latLng.lng();
-    setMarker({ lat, lng });
+  useEffect(() => {
+    // Initialize Leaflet map
+    const mapInstance = L.map("leaflet-map", {
+      center: tamilNaduCenter,
+      zoom: 7,
+    });
+
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap contributors",
+    }).addTo(mapInstance);
+
+    mapInstance.on("click", (e) => {
+      const { lat, lng } = e.latlng;
+      addMarkerAndSetPlace(lat, lng);
+    });
+
+    setMap(mapInstance);
+
+    return () => mapInstance.remove();
+  }, []);
+
+  // Add marker and set selected place
+  const addMarkerAndSetPlace = async (lat, lng) => {
+    if (marker) marker.remove();
+
+    const newMarker = L.marker([lat, lng]).addTo(map);
+    setMarker(newMarker);
 
     try {
-      // Reverse geocode to get address
       const res = await fetch(
-        `https://maps.googleapis.com/maps/api/geocode/json?latlng=${lat},${lng}&key=${googleMapsAPIKey}`
+        `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`
       );
       const data = await res.json();
-      if (data.results.length > 0) {
-        const place = {
-          name: data.results[0].formatted_address.split(",")[0],
-          address: data.results[0].formatted_address,
-          coordinates: { latitude: lat, longitude: lng },
-        };
-        setSelectedPlace(place);
-      }
+
+      const place = {
+        name: data.name || data.display_name?.split(",")[0],
+        address: data.display_name,
+        coordinates: { latitude: lat, longitude: lng },
+      };
+      setSelectedPlace(place);
     } catch (err) {
       console.error("Reverse geocoding failed", err);
     }
-  }, []);
+  };
+
+  // Debounced search
+  const handleSearchChange = (e) => {
+    const value = e.target.value;
+    setSearchQuery(value);
+
+    if (searchTimeout.current) clearTimeout(searchTimeout.current);
+
+    if (value.length < 3) {
+      setSearchResults([]);
+      return;
+    }
+
+    // debounce 500ms
+    searchTimeout.current = setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(
+            value
+          )}&addressdetails=1&limit=5`
+        );
+        const data = await res.json();
+        setSearchResults(data);
+      } catch (err) {
+        console.error("Search failed", err);
+      }
+    }, 500);
+  };
+
+  const handleSelectSearchResult = (place) => {
+    const lat = parseFloat(place.lat);
+    const lon = parseFloat(place.lon);
+
+    map.setView([lat, lon], 13);
+    addMarkerAndSetPlace(lat, lon);
+    setSearchResults([]);
+    setSearchQuery(place.display_name);
+  };
 
   const handleConfirmLocation = async () => {
     if (!selectedPlace) {
-      alert("Please click on the map to select a location.");
+      alert("Please select a location.");
       return;
     }
     setLoading(true);
 
     try {
-      // Check for duplicates by lat/lng
       const existingRes = await axios.get("/locations");
       const duplicate = existingRes.data.find(
-        loc =>
+        (loc) =>
           loc.coordinates.latitude === selectedPlace.coordinates.latitude &&
           loc.coordinates.longitude === selectedPlace.coordinates.longitude
       );
@@ -59,10 +120,7 @@ export default function MapModal({ googleMapsAPIKey, onClose, onSelectLocation }
         locationData = res.data;
       }
 
-      // Send the location ID back to ReportLost page
       onSelectLocation(locationData);
-
-      // Close modal
       onClose();
     } catch (err) {
       console.error("Failed to save location", err);
@@ -72,32 +130,56 @@ export default function MapModal({ googleMapsAPIKey, onClose, onSelectLocation }
     }
   };
 
-  if (!isLoaded) return <div>Loading Map...</div>;
-
   return (
-    <div className="fixed inset-0 z-50">
-      <GoogleMap
-        mapContainerStyle={{ width: "100vw", height: "100vh" }}
-        center={tamilNaduCenter}
-        zoom={7}
-        onClick={handleMapClick} // Single click now
-      >
-        {marker && <Marker position={marker} />}
-      </GoogleMap>
+    <div className="fixed inset-0 z-50 bg-white flex flex-col">
+      {/* Search box */}
+      <div className="absolute top-4 left-1/2 transform -translate-x-1/2 z-20 w-11/12 max-w-md">
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={handleSearchChange}
+          placeholder="Search location..."
+          className="w-full px-4 py-2 rounded-lg shadow-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-700 bg-white"
+        />
+        {searchResults.length > 0 && (
+          <ul className="bg-white border border-gray-300 mt-1 rounded-lg max-h-60 overflow-auto shadow-lg">
+            {searchResults.map((place) => (
+              <li
+                key={place.place_id}
+                onClick={() => handleSelectSearchResult(place)}
+                className="px-4 py-2 hover:bg-blue-100 cursor-pointer text-gray-800"
+              >
+                {place.display_name}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {/* Map container */}
+      <div
+        id="leaflet-map"
+        style={{
+          width: "100vw",
+          height: "100vh",
+          position: "relative",
+          zIndex: 0,
+        }}
+      ></div>
 
       {/* Close button */}
       <button
         onClick={onClose}
-        className="absolute top-4 right-4 bg-red-500 text-white px-4 py-2 rounded-lg shadow-lg z-50 hover:bg-red-600 transition"
+        className="absolute top-4 right-4 z-10 bg-red-500 text-white px-4 py-2 rounded-lg shadow-lg hover:bg-red-600 transition"
       >
         Close
       </button>
 
-      {/* Confirm Location Button */}
+      {/* Confirm button */}
       <button
         onClick={handleConfirmLocation}
         disabled={loading || !selectedPlace}
-        className="absolute bottom-6 left-1/2 transform -translate-x-1/2 bg-green-600 text-white px-6 py-3 rounded-lg shadow-lg hover:bg-green-700 transition z-50"
+        className="absolute bottom-6 left-1/2 transform -translate-x-1/2 z-10 bg-green-600 text-white px-6 py-3 rounded-lg shadow-lg hover:bg-green-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
       >
         {loading ? "Saving..." : "Confirm Location"}
       </button>

@@ -126,8 +126,6 @@ export default function Login() {
             <h1 className="text-5xl font-extrabold mb-4">Welcome Page</h1>
             <p className="text-lg font-light mt-8">Sign in to continue access</p>
           </div>
-
-          <p className="text-sm relative z-10">www.yoursite.com</p>
         </div>
         
         {/* Right Side: Sign In Form Panel */}
