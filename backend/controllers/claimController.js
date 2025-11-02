@@ -49,12 +49,10 @@ export const createClaim = async (req, res) => {
 // Get claims for logged-in user
 export const getClaims = async (req, res) => {
   try {
-    let claims;
-    if (!req.user._id) {
-      claims = await Claim.find().populate("item").populate("claimedBy");
-    } else {
-      claims = await Claim.find({ claimedBy: req.user._id }).populate("item");
-    }
+    const claims = await Claim.find({ claimedBy: req.user._id })
+      .populate("item")
+      .populate("claimedBy", "name email");
+
     res.json(claims);
   } catch (err) {
     console.error(err);
@@ -76,5 +74,62 @@ export const updateClaimStatus = async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).send("Server Error");
+  }
+};
+
+// ✅ Check if current user already claimed a specific item
+export const checkUserClaimStatus = async (req, res) => {
+  try {
+    const { itemId } = req.params;
+    if (!itemId) {
+      return res.status(400).json({ msg: "Item ID is required" });
+    }
+
+    // Get current user from middleware (req.user set by protect)
+    const userId = req.user._id;
+
+    // Find claim by same user and same item
+    const existingClaim = await Claim.findOne({ item: itemId, claimedBy: userId });
+
+    if (existingClaim) {
+      return res.status(200).json({
+        alreadyClaimed: true,
+        claim: existingClaim,
+      });
+    } else {
+      return res.status(200).json({
+        alreadyClaimed: false,
+      });
+    }
+  } catch (err) {
+    console.error("Error checking claim status:", err);
+    res.status(500).json({ msg: "Server error while checking claim status" });
+  }
+};
+
+// ✅ Get claims for items reported by the current logged-in user
+export const getClaimsForReportedItems = async (req, res) => {
+  try {
+    // Current logged-in user (from middleware)
+    const userId = req.user._id;
+
+    // 1️⃣ Find all items reported by this user
+    const userItems = await Item.find({ reportedBy: userId }).select("_id");
+
+    // If user hasn't reported anything
+    if (!userItems || userItems.length === 0) {
+      return res.status(200).json([]);
+    }
+
+    // 2️⃣ Get all claims made on those items
+    const claims = await Claim.find({ item: { $in: userItems.map((i) => i._id) } })
+      .populate("item", "title description type status createdAt") // show item details
+      .populate("claimedBy", "name email") // show claimant details
+      .sort({ createdAt: -1 }); // latest first
+
+    res.status(200).json(claims);
+  } catch (err) {
+    console.error("Error fetching claims for reported items:", err);
+    res.status(500).json({ msg: "Server error while fetching claims for reported items" });
   }
 };
