@@ -72,16 +72,33 @@ const ClaimModal = ({ item, onClose, onSubmit }) => {
 
 // ---- Item Details Modal ----
 const ItemModal = ({ item, onClose, onClaim, userId }) => {
+  const [alreadyClaimed, setAlreadyClaimed] = useState(false);
+  const [loadingClaimCheck, setLoadingClaimCheck] = useState(true);
+
+  useEffect(() => {
+    const checkUserClaim = async () => {
+      if (!item || !userId) return;
+      try {
+        const token = localStorage.getItem("token");
+        const res = await axios.get(`/claims/check/${item._id}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        console.log("Claim check response:", res.data);
+        setAlreadyClaimed(res.data.alreadyClaimed);
+      } catch (err) {
+        console.error("Error checking claim status:", err);
+      } finally {
+        setLoadingClaimCheck(false);
+      }
+    };
+
+    checkUserClaim();
+  }, [item, userId]);
+
   if (!item) return null;
 
-  const userAlreadyClaimed =
-    item.claims?.some((claim) => claim.user === userId) || false;
-
   const isClaimable =
-    item.type === "found" &&
-    item.status !== "resolved" &&
-    item.status !== "claimed" &&
-    !userAlreadyClaimed;
+    item.type === "found" && item.status !== "resolved" && !alreadyClaimed;
 
   return (
     <AnimatePresence>
@@ -113,10 +130,8 @@ const ItemModal = ({ item, onClose, onClaim, userId }) => {
             />
           )}
 
-          {/* Title */}
           <h2 className="text-2xl font-bold text-gray-800 mb-2">{item.title}</h2>
 
-          {/* Info Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4 text-sm text-gray-700">
             <div>
               <strong>Type:</strong> {item.type?.toUpperCase()}
@@ -142,13 +157,11 @@ const ItemModal = ({ item, onClose, onClaim, userId }) => {
                   <p className="text-green-600 font-semibold">
                     This item has been resolved.
                   </p>
-                ) : item.status === "claimed" ? (
+                ) : loadingClaimCheck ? (
+                  <p className="text-gray-500 font-semibold">Checking claim status...</p>
+                ) : alreadyClaimed ? (
                   <p className="text-yellow-600 font-semibold">
-                    This item has already been claimed.
-                  </p>
-                ) : userAlreadyClaimed ? (
-                  <p className="text-yellow-600 font-semibold">
-                    You already claimed this item.
+                    You have already claimed this item.
                   </p>
                 ) : (
                   <button
@@ -171,6 +184,7 @@ const ItemModal = ({ item, onClose, onClaim, userId }) => {
     </AnimatePresence>
   );
 };
+
 
 // ---- Item Card ----
 const ItemCard = ({ item, onViewDetails }) => (

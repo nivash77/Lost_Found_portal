@@ -7,11 +7,12 @@ export default function UserClaims() {
   const [claims, setClaims] = useState([]);
   const [loading, setLoading] = useState(true);
 
+  // ✅ Fetch claims for current logged-in user
   useEffect(() => {
     const fetchClaims = async () => {
       try {
-        const response = await axios.get("/claims");
-        setClaims(response.data);
+        const response = await axios.get("/claims/reported"); // <-- backend route to get user's claims
+        setClaims(response.data || []);
       } catch (error) {
         console.error(error);
         alert("❌ Error fetching claims.");
@@ -19,9 +20,11 @@ export default function UserClaims() {
         setLoading(false);
       }
     };
+
     fetchClaims();
   }, []);
 
+  // ✅ Update claim status (approve/reject)
   const handleStatusUpdate = async (id, newStatus) => {
     try {
       const response = await axios.put(`/claims/${id}/status`, { status: newStatus });
@@ -78,11 +81,15 @@ export default function UserClaims() {
               transition={{ delay: index * 0.05 }}
             >
               <div>
+                {/* 🏷️ Item Title */}
                 <h3 className="text-lg font-semibold text-gray-800 mb-2">
                   {claim.item?.title || "Unnamed Item"}
                 </h3>
+
+                {/* 📝 Claim Description */}
                 <p className="text-gray-600 mb-2">{claim.description}</p>
 
+                {/* 🕓 Status Display */}
                 <div className="flex items-center gap-2 mt-3">
                   {claim.status === "approved" && (
                     <CheckCircle className="text-green-600" size={18} />
@@ -106,12 +113,13 @@ export default function UserClaims() {
                   </span>
                 </div>
 
+                {/* 📅 Date */}
                 <p className="text-xs text-gray-500 mt-2">
                   {new Date(claim.createdAt).toLocaleString()}
                 </p>
               </div>
 
-              {/* Actions */}
+              {/* ✅ Approve / Reject Buttons */}
               {claim.status === "pending" && (
                 <div className="flex gap-2 mt-4">
                   <button
