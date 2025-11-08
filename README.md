@@ -2,12 +2,12 @@
 
 A full-stack Lost & Found Management System that allows students, citizens, and admins to report lost/found items, claim items, receive notifications, and manage locations.
 
-Built with:
+🧰 Tech Stack
 
-* Backend: Node.js, Express, MongoDB (Mongoose), JWT Authentication
-* Frontend: React + Tailwind (planned)
-* Cloud Storage: ImgBB for photo uploads
-* Other Tools: Nodemailer, Google Maps API
+Backend: Node.js, Express, MongoDB (Mongoose), JWT Authentication
+Frontend: React, Tailwind CSS, Leaflet (OpenStreetMap), Axios
+Cloud: ImgBB for image storage
+Other Tools: Nodemailer, Google Maps API
 
 ---
 
@@ -21,11 +21,11 @@ Built with:
 * Claim found items
 * Receive real-time notifications
 
-### 🛠 Admins
+### 🛠 Admins(future planning)
 
 * Manage all items
 * Approve/reject claims
-* Manage users & notifications
+* Manage users & notifications(some more features)
 
 ---
 
@@ -33,47 +33,57 @@ Built with:
 
 ```
 Lost_Found_portal/
-├── backend/                  # Backend API (Node.js + Express + MongoDB)
+├── backend/                   # Node.js + Express + MongoDB backend
 │   ├── src/
-│   │   ├── config/           # DB & configs
-│   │   │   ├── db.js
-│   │   │   └── keys.js
-│   │   ├── models/           # Mongoose schemas
-│   │   │   ├── User.js
-│   │   │   ├── Item.js
-│   │   │   ├── Location.js
-│   │   │   ├── Notification.js
-│   │   │   └── Claim.js
-│   │   ├── routes/           # API routes
-│   │   │   ├── authRoutes.js
-│   │   │   ├── itemRoutes.js
-│   │   │   ├── claimRoutes.js
-│   │   │   ├── notificationRoutes.js
-│   │   │   └── locationRoutes.js
-│   │   ├── controllers/      # Business logic
-│   │   │   ├── authController.js
-│   │   │   ├── itemController.js
-│   │   │   ├── claimController.js
-│   │   │   └── notificationController.js
-|   |   |   ├── sendEmaiController.js
-│   │   │   ├── sendEmailForClaim.js
-│   │   │   ├── errorHandle.js
-│   │   │   ├── locationController.js
-│   │   ├── middleware/       # Auth & error handling
-│   │   │   ├── authMiddleware.js
-│   │   ├── utils/            # Helpers
-│   │   │   └── generateToken.js
-│   │   ├── app.js            # Express app setup
-│   │   └── index.js          # Server entry point
+│   │   ├── config/
+│   │   ├── models/
+│   │   ├── routes/
+│   │   ├── controllers/
+│   │   ├── middleware/
+│   │   ├── utils/
+│   │   ├── app.js
+│   │   └── index.js
+│   └── package.json
+│
+├── frontend/                  # React frontend (Vite + Tailwind)
+│   ├── public/
+│   ├── src/
+│   │   ├── api/               # Axios instance setup
+│   │   │   └── axiosInstance.js
+│   │   ├── assets/            # Static images or icons
+│   │   ├── components/        # Reusable UI components
+│   │   │   ├── Footer.jsx
+│   │   │   ├── Navbar.jsx
+│   │   │   ├── NotificationBell.jsx
+│   │   │   ├── ProtectedRoute.jsx
+│   │   │   └── SearchBar.jsx
+│   │   ├── context/           # Global state & auth context
+│   │   │   └── AuthContext.jsx
+│   │   ├── pages/             # All main pages
+│   │   │   ├── AdminPanel.jsx
+│   │   │   ├── Claims.jsx
+│   │   │   ├── FoundItemsWithClaim.jsx
+│   │   │   ├── Home.jsx
+│   │   │   ├── ItemDetails.jsx
+│   │   │   ├── Login.jsx
+│   │   │   ├── Signup.jsx
+│   │   │   ├── ReportLost.jsx
+│   │   │   ├── ReportFound.jsx
+│   │   │   ├── MapModal.jsx   # Leaflet map for location picker
+│   │   │   └── ProfilePage.jsx
+│   │   ├── App.jsx
+│   │   ├── App.css
+│   │   ├── main.jsx
+│   │   └── index.css
+│   ├── tailwind.config.js
+│   ├── vite.config.js
 │   ├── package.json
-├── frontend/                 # (Planned) React frontend
-│   └── ...
-├── README.md                 # This file
+│   └── README.md              # (Frontend README)
+│
+├── README.md                  # (This file - full project overview)
+└── ...
+
 ```
-
----
-
- Backend is testing the routes and api using postman is pending
 
 ## ⚙️ Installation & Setup
 
@@ -113,41 +123,22 @@ Server will run at:
 👉 `http://localhost:portnumber`
 
 ---
+| Module    | Method | Endpoint             | Description            |
+| --------- | ------ | -------------------- | ---------------------- |
+| Auth      | `POST` | `/api/auth/register` | Register user          |
+| Auth      | `POST` | `/api/auth/login`    | Login user             |
+| Items     | `POST` | `/api/items`         | Report lost/found item |
+| Items     | `GET`  | `/api/items`         | Get all items          |
+| Claims    | `POST` | `/api/claims`        | Claim found item       |
+| Claims    | `GET`  | `/api/claims`        | Get claims             |
+| Locations | `POST` | `/api/locations`     | Add location           |
+| Locations | `GET`  | `/api/locations`     | Get all locations      |
 
-## 📡 API Endpoints
-
-### Auth
-
-* `POST /api/auth/register` → Register user
-* `POST /api/auth/login` → Login user
-
-### Items
-
-* `POST /api/items` → Report lost/found item
-* `GET /api/items` → List all items
-
-### Claims
-
-* `POST /api/claims` → Claim an item
-* `GET /api/claims` → Get claims (admin → all, user → own)
-* `PUT /api/claims/:id/status` → Approve/reject claim (admin)
-
-### Notifications
-
-* `POST /api/notifications` → Add notification
-* `GET /api/notifications` → Get user notifications
-
-### Locations
-
-* `POST /api/locations` → Add location
-* `GET /api/locations` → Get all locations
-
----
 
 ## 🌐 Cloud Integrations
 
 * ImgBB → Used for free image hosting (store photos of lost/found items)
-* Google Maps API → Used for marking/reporting item locations
+* Google Maps API → Used for marking/reporting item locations street map
 
 ---
 
@@ -166,13 +157,6 @@ git push origin backend
 git push origin frontend
 ```
 
-Merge into main (admin only):
-
-```bash
-git checkout main
-git merge backend
-git push origin main
-```
 
 ---
 
