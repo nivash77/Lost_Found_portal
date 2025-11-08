@@ -10,8 +10,12 @@ export default function MapModal({ onClose, onSelectLocation }) {
   const [loading, setLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState([]);
-  const searchTimeout = useRef(null);
+  const [manualMode, setManualMode] = useState(false);
+  const [manualLat, setManualLat] = useState("");
+  const [manualLon, setManualLon] = useState("");
+  const [manualName, setManualName] = useState("");
 
+  const searchTimeout = useRef(null);
   const tamilNaduCenter = [11.1271, 78.6569];
 
   useEffect(() => {
@@ -30,15 +34,11 @@ export default function MapModal({ onClose, onSelectLocation }) {
     });
 
     setMap(mapInstance);
-
     return () => mapInstance.remove();
   }, []);
 
-  // Clean search string
-  const cleanQuery = (q) =>
-    q.replace(/[&\-]/g, " ").replace(/\s+/g, " ").trim();
+  const cleanQuery = (q) => q.replace(/[&\-]/g, " ").replace(/\s+/g, " ").trim();
 
-  // 🧭 Add marker and get place name
   const addMarkerAndSetPlace = async (lat, lng) => {
     if (!map) return;
     if (marker) marker.remove();
@@ -58,49 +58,21 @@ export default function MapModal({ onClose, onSelectLocation }) {
         coordinates: { latitude: lat, longitude: lng },
       };
       setSelectedPlace(place);
+      setManualLat(lat);
+      setManualLon(lng);
+      setManualName(place.name || "");
     } catch (err) {
       console.error("Reverse geocoding failed", err);
     }
   };
 
-  // 🔍 Enhanced search with POI support and fallback
   const fetchLocation = async (query) => {
     const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(
       query
-    )}&addressdetails=1&extratags=1&limit=10&countrycodes=in&viewbox=76,8,80,13&bounded=1`;
-
+    )}&addressdetails=1&limit=10&countrycodes=in`;
     try {
       const res = await fetch(url);
       const data = await res.json();
-
-      // Retry with simplified query if no results
-      if (data.length === 0 && query.includes(",")) {
-        const shorterQuery = query.split(",").slice(-3).join(",");
-        console.warn("Retrying with shorter query:", shorterQuery);
-        return await fetchLocation(shorterQuery);
-      }
-
-      // If still empty, try with “college” or “shop” appended
-      if (data.length === 0) {
-        const fallbackQueries = [
-          `${query} college`,
-          `${query} university`,
-          `${query} school`,
-          `${query} shop`,
-          `${query} institute`,
-        ];
-
-        for (const q of fallbackQueries) {
-          const retryRes = await fetch(
-            `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(
-              q
-            )}&addressdetails=1&extratags=1&limit=5&countrycodes=in`
-          );
-          const retryData = await retryRes.json();
-          if (retryData.length > 0) return retryData;
-        }
-      }
-
       return data;
     } catch (err) {
       console.error("Search failed", err);
@@ -108,7 +80,6 @@ export default function MapModal({ onClose, onSelectLocation }) {
     }
   };
 
-  // Debounced search
   const handleSearchChange = (e) => {
     const value = cleanQuery(e.target.value);
     setSearchQuery(value);
@@ -125,7 +96,6 @@ export default function MapModal({ onClose, onSelectLocation }) {
     }, 500);
   };
 
-  // Select from search result
   const handleSelectSearchResult = (place) => {
     const lat = parseFloat(place.lat);
     const lon = parseFloat(place.lon);
@@ -136,27 +106,50 @@ export default function MapModal({ onClose, onSelectLocation }) {
     setSearchQuery(place.display_name);
   };
 
-  // Save location
   const handleConfirmLocation = async () => {
-    if (!selectedPlace) {
-      alert("Please select a location.");
+    let placeData = selectedPlace;
+
+    // If in manual mode, build place object manually
+    if (manualMode) {
+      if (!manualName || !manualLat || !manualLon) {
+        alert("Please enter name, latitude, and longitude.");
+        return;
+      }
+
+      const lat = parseFloat(manualLat);
+      const lon = parseFloat(manualLon);
+
+      if (isNaN(lat) || isNaN(lon)) {
+        alert("Invalid latitude or longitude.");
+        return;
+      }
+
+      placeData = {
+        name: manualName,
+        address: `${manualName}, Lat: ${lat}, Lon: ${lon}`,
+        coordinates: { latitude: lat, longitude: lon },
+      };
+    }
+
+    if (!placeData) {
+      alert("Please select or enter a location.");
       return;
     }
-    setLoading(true);
 
+    setLoading(true);
     try {
       const existingRes = await axios.get("/locations");
       const duplicate = existingRes.data.find(
         (loc) =>
-          loc.coordinates.latitude === selectedPlace.coordinates.latitude &&
-          loc.coordinates.longitude === selectedPlace.coordinates.longitude
+          loc.coordinates.latitude === placeData.coordinates.latitude &&
+          loc.coordinates.longitude === placeData.coordinates.longitude
       );
 
       let locationData;
       if (duplicate) {
         locationData = duplicate;
       } else {
-        const res = await axios.post("/locations", selectedPlace);
+        const res = await axios.post("/locations", placeData);
         locationData = res.data;
       }
 
@@ -172,31 +165,101 @@ export default function MapModal({ onClose, onSelectLocation }) {
 
   return (
     <div className="fixed inset-0 z-50 bg-white flex flex-col">
-      {/* Search box */}
-      <div className="absolute top-4 left-1/2 transform -translate-x-1/2 z-20 w-11/12 max-w-md">
-        <input
-          type="text"
-          value={searchQuery}
-          onChange={handleSearchChange}
-          placeholder="Search location, college, shop, etc..."
-          className="w-full px-4 py-2 rounded-lg shadow-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-700 bg-white"
-        />
-        {searchResults.length > 0 && (
-          <ul className="bg-white border border-gray-300 mt-1 rounded-lg max-h-60 overflow-auto shadow-lg">
-            {searchResults.map((place) => (
-              <li
-                key={place.place_id}
-                onClick={() => handleSelectSearchResult(place)}
-                className="px-4 py-2 hover:bg-blue-100 cursor-pointer text-gray-800"
-              >
-                {place.display_name}
-              </li>
-            ))}
-          </ul>
-        )}
+      {/* Header with toggle */}
+      <div className="absolute top-4 left-1/2 transform -translate-x-1/2 z-20 flex items-center gap-3 bg-white shadow-md px-4 py-2 rounded-lg border">
+        <span className="font-semibold text-gray-700">Mode:</span>
+        <button
+          className={`px-3 py-1 rounded-lg font-medium ${
+            !manualMode ? "bg-blue-600 text-white" : "bg-gray-200"
+          }`}
+          onClick={() => setManualMode(false)}
+        >
+          Map
+        </button>
+        <button
+          className={`px-3 py-1 rounded-lg font-medium ${
+            manualMode ? "bg-blue-600 text-white" : "bg-gray-200"
+          }`}
+          onClick={() => setManualMode(true)}
+        >
+          Manual
+        </button>
       </div>
 
-      {/* Map */}
+      {/* Manual Input Fields */}
+      {manualMode ? (
+        <div className="absolute top-20 left-1/2 transform -translate-x-1/2 z-20 bg-white p-4 rounded-xl shadow-lg w-11/12 max-w-md border border-gray-200">
+          <h3 className="font-bold text-gray-800 mb-3 text-lg">Enter Location Manually</h3>
+
+          <div className="mb-2">
+            <label className="block text-sm font-medium text-gray-600 mb-1">
+              Location Name
+            </label>
+            <input
+              type="text"
+              value={manualName}
+              onChange={(e) => setManualName(e.target.value)}
+              placeholder="e.g., Virudhunagar Bus Stand"
+              className="w-full border rounded-lg px-3 py-2 text-gray-800"
+            />
+          </div>
+
+          <div className="flex gap-3">
+            <div className="flex-1">
+              <label className="block text-sm font-medium text-gray-600 mb-1">
+                Latitude
+              </label>
+              <input
+                type="number"
+                step="any"
+                value={manualLat}
+                onChange={(e) => setManualLat(e.target.value)}
+                placeholder="e.g., 9.5855"
+                className="w-full border rounded-lg px-3 py-2 text-gray-800"
+              />
+            </div>
+            <div className="flex-1">
+              <label className="block text-sm font-medium text-gray-600 mb-1">
+                Longitude
+              </label>
+              <input
+                type="number"
+                step="any"
+                value={manualLon}
+                onChange={(e) => setManualLon(e.target.value)}
+                placeholder="e.g., 77.9579"
+                className="w-full border rounded-lg px-3 py-2 text-gray-800"
+              />
+            </div>
+          </div>
+        </div>
+      ) : (
+        // Map search bar (only visible in map mode)
+        <div className="absolute top-20 left-1/2 transform -translate-x-1/2 z-20 w-11/12 max-w-md">
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={handleSearchChange}
+            placeholder="Search location, college, shop, etc..."
+            className="w-full px-4 py-2 rounded-lg shadow-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-700 bg-white"
+          />
+          {searchResults.length > 0 && (
+            <ul className="bg-white border border-gray-300 mt-1 rounded-lg max-h-60 overflow-auto shadow-lg">
+              {searchResults.map((place) => (
+                <li
+                  key={place.place_id}
+                  onClick={() => handleSelectSearchResult(place)}
+                  className="px-4 py-2 hover:bg-blue-100 cursor-pointer text-gray-800"
+                >
+                  {place.display_name}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
+      {/* Map (always visible behind) */}
       <div
         id="leaflet-map"
         style={{
@@ -207,7 +270,7 @@ export default function MapModal({ onClose, onSelectLocation }) {
         }}
       ></div>
 
-      {/* Close */}
+      {/* Buttons */}
       <button
         onClick={onClose}
         className="absolute top-4 right-4 z-10 bg-red-500 text-white px-4 py-2 rounded-lg shadow-lg hover:bg-red-600 transition"
@@ -215,10 +278,9 @@ export default function MapModal({ onClose, onSelectLocation }) {
         Close
       </button>
 
-      {/* Confirm */}
       <button
         onClick={handleConfirmLocation}
-        disabled={loading || !selectedPlace}
+        disabled={loading}
         className="absolute bottom-6 left-1/2 transform -translate-x-1/2 z-10 bg-green-600 text-white px-6 py-3 rounded-lg shadow-lg hover:bg-green-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
       >
         {loading ? "Saving..." : "Confirm Location"}
