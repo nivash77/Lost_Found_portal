@@ -390,15 +390,19 @@ export default function Home() {
 
 // --- Reusable Dropdown ---
 const FilterDropdown = ({ label, value, options, onChange }) => (
-  <div className="relative w-full md:w-auto min-w-[160px]">
+  <div className="relative w-full md:w-auto min-w-[180px] max-w-[240px]">
     <select
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="appearance-none w-full bg-white border border-gray-300 text-gray-700 py-3 px-4 pr-8 rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 transition duration-150"
+      className="appearance-none w-full bg-white border border-gray-300 text-gray-700 py-3 px-4 pr-8 rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 transition duration-150 truncate"
     >
       <option>{label}</option>
       {options.map((opt) => (
-        <option key={opt} value={opt}>
+        <option
+          key={opt}
+          value={opt}
+          className="truncate max-w-[220px] whitespace-normal break-words"
+        >
           {opt}
         </option>
       ))}
