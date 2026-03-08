@@ -10,10 +10,10 @@ router.post("/", protect, createClaim);
 router.get("/", protect, getClaims);
 
 router.get("/reported", protect, getClaimsForReportedItems);
+router.get("/check/:itemId", protect, checkUserClaimStatus);
 
 // Approve / reject claim
 router.put("/:id/status", protect, updateClaimStatus);
-router.get("/check/:itemId", protect, checkUserClaimStatus);
 
 export default router;
 

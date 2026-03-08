@@ -11,13 +11,11 @@ const transporter = nodemailer.createTransport({
   secure: true,
   auth: {
     user: keys.SMTP_MAIL,
-    pass: keys.SMTP_PASS, // Gmail App Password
+    pass: keys.SMTP_PASS,
   },
   tls: {
-    rejectUnauthorized: false, // ignore self-signed certs in dev
+    rejectUnauthorized: false, 
   },
-  logger: true,
-  debug: true,
 });
 
 // ---- Send email for a new claim ----
