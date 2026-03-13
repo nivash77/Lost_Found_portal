@@ -2,17 +2,24 @@ import { useEffect, useState } from "react";
 import axios from "../api/axiosInstance";
 import { motion } from "framer-motion";
 import { CheckCircle, XCircle, Clock } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
 
 export default function UserClaims() {
+  const { user } = useAuth();
   const [claims, setClaims] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // ✅ Fetch claims for current logged-in user
+  // ✅ Fetch claims based on user role
   useEffect(() => {
     const fetchClaims = async () => {
       try {
-        const response = await axios.get("/claims/reported"); // <-- backend route to get user's claims
-        setClaims(response.data || []);
+        if (user?.role === "admin") {
+          const response = await axios.get("/claims/all"); // Admin sees all claims
+          setClaims(response.data || []);
+        } else {
+          // Non-admin: could fetch user's claims or show empty
+          setClaims([]);
+        }
       } catch (error) {
         console.error(error);
         alert("❌ Error fetching claims.");
@@ -21,8 +28,10 @@ export default function UserClaims() {
       }
     };
 
-    fetchClaims();
-  }, []);
+    if (user) {
+      fetchClaims();
+    }
+  }, [user]);
 
   // ✅ Update claim status (approve/reject)
   const handleStatusUpdate = async (id, newStatus) => {
@@ -58,7 +67,7 @@ export default function UserClaims() {
       transition={{ duration: 0.4 }}
     >
       <h2 className="text-3xl font-semibold text-purple-700 mb-6 text-center">
-        My Claims
+        {user?.role === "admin" ? "All Claims" : "Access Denied"}
       </h2>
 
       {claims.length === 0 ? (
@@ -68,7 +77,7 @@ export default function UserClaims() {
           animate={{ opacity: 1 }}
         >
           <Clock className="mx-auto text-gray-400 mb-3" size={40} />
-          <p>No claims found yet.</p>
+          <p>{user?.role === "admin" ? "No claims found." : "You do not have permission to view claims."}</p>
         </motion.div>
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -117,20 +126,36 @@ export default function UserClaims() {
                 <p className="text-xs text-gray-500 mt-2">
                   {new Date(claim.createdAt).toLocaleString()}
                 </p>
+
+                {/* Admin Votes */}
+                {claim.adminVotes && claim.adminVotes.length > 0 && (
+                  <div className="mt-3">
+                    <p className="text-sm font-medium text-gray-700">Admin Votes:</p>
+                    <ul className="text-xs text-gray-600">
+                      {claim.adminVotes.map((vote, idx) => (
+                        <li key={idx}>
+                          {vote.admin?.name || 'Unknown'}: {vote.vote} ({new Date(vote.timestamp).toLocaleString()})
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </div>
 
               {/* ✅ Approve / Reject Buttons */}
-              {claim.status === "pending" && (
+              {user?.role === "admin" && claim.status === "pending" && (
                 <div className="flex gap-2 mt-4">
                   <button
                     onClick={() => handleStatusUpdate(claim._id, "approved")}
-                    className="flex-1 bg-green-600 hover:bg-green-700 text-white px-3 py-1.5 rounded-lg transition-colors"
+                    disabled={claim.adminVotes?.some(v => v.admin?._id === user._id)}
+                    className="flex-1 bg-green-600 hover:bg-green-700 disabled:bg-gray-400 text-white px-3 py-1.5 rounded-lg transition-colors"
                   >
                     Approve
                   </button>
                   <button
                     onClick={() => handleStatusUpdate(claim._id, "rejected")}
-                    className="flex-1 bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-lg transition-colors"
+                    disabled={claim.adminVotes?.some(v => v.admin?._id === user._id)}
+                    className="flex-1 bg-red-600 hover:bg-red-700 disabled:bg-gray-400 text-white px-3 py-1.5 rounded-lg transition-colors"
                   >
                     Reject
                   </button>

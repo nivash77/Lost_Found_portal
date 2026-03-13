@@ -1,37 +1,8 @@
-// import { useEffect, useState } from "react";
-// import axios from "../api/axiosInstance";
-
-// export default function AdminPanel() {
-//   const [items, setItems] = useState([]);
-
-//   useEffect(() => {
-//     axios.get("/items").then((res) => setItems(res.data));
-//   }, []);
-
-//   return (
-//     <div className="p-6">
-//       <h2 className="text-3xl font-bold mb-6 text-blue-700">Admin Panel</h2>
-//       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-//         {items.map((item) => (
-//           <div key={item._id} className="bg-white p-4 rounded-xl shadow">
-//             <h3 className="font-semibold text-lg">{item.name}</h3>
-//             <p>{item.location}</p>
-//             <p className="text-sm text-gray-500">{item.description}</p>
-//           </div>
-//         ))}
-//       </div>
-//     </div>
-//   );
-// }
-
-
-
-// frontend/src/pages/AdminPanel.jsx
 
 import React, { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import axios from "../api/axiosInstance";
-import { Users, LayoutList, CheckCircle, Clock } from "lucide-react";
+import { Users, LayoutList, CheckCircle, Clock, UserCheck, UserX } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
 
 // Helper Component for Statistic Cards
 const StatCard = ({ title, value, icon: Icon, colorClass, borderClass }) => (
@@ -47,107 +18,137 @@ const StatCard = ({ title, value, icon: Icon, colorClass, borderClass }) => (
 );
 
 export default function AdminPanel() {
-  const [loading, setLoading] = useState(false);
-  
-  // Mock data for dashboard consistency
-  const dashboardStats = [
-    { title: "Total Items", value: "247", icon: LayoutList, colorClass: "text-blue-600", borderClass: "border-blue-600" },
-    { title: "Active Claims", value: "18", icon: Clock, colorClass: "text-yellow-500", borderClass: "border-yellow-500" },
-    { title: "Resolved", value: "156", icon: CheckCircle, colorClass: "text-green-600", borderClass: "border-green-600" },
-    { title: "Total Users", value: "1,834", icon: Users, colorClass: "text-gray-500", borderClass: "border-gray-500" },
-  ];
-  
-  const pendingClaims = [
-    { id: 1, item: 'iPhone 14 Pro', claimedBy: 'john_doe', status: 'pending', submitted: '1/15/2024' },
-    { id: 2, item: 'Wallet (Brown)', claimedBy: 'jane_smith', status: 'pending', submitted: '1/16/2024' },
-  ];
-  
-  const handleApprove = (id) => console.log(`Approved claim: ${id}`);
-  const handleReject = (id) => console.log(`Rejected claim: ${id}`);
+  const { user } = useAuth();
+  const [loading, setLoading] = useState(true);
+  const [admins, setAdmins] = useState([]);
+  const [claims, setClaims] = useState([]);
+  const [stats, setStats] = useState({ totalAdmins: 0, totalClaims: 0, approved: 0, rejected: 0, pending: 0 });
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const [adminsRes, claimsRes] = await Promise.all([
+          axios.get("/users/admins"),
+          axios.get("/claims/all")
+        ]);
+
+        setAdmins(adminsRes.data);
+        setClaims(claimsRes.data);
+
+        // Calculate stats
+        const totalClaims = claimsRes.data.length;
+        const approved = claimsRes.data.filter(c => c.status === "approved").length;
+        const rejected = claimsRes.data.filter(c => c.status === "rejected").length;
+        const pending = claimsRes.data.filter(c => c.status === "pending").length;
+
+        setStats({ totalClaims, approved, rejected, pending, totalAdmins: adminsRes.data.length });
+      } catch (error) {
+        console.error("Error fetching admin data", error);
+        // Set default stats on error
+        setStats({ totalAdmins: 0, totalClaims: 0, approved: 0, rejected: 0, pending: 0 });
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (user) {
+      fetchData();
+    }
+  }, [user]);
+
+  // Filter claims where current admin has voted
+  const myClaims = claims.filter(claim => claim.adminVotes?.some(vote => vote.admin?._id === user?._id));
+
+  // For each claim, get remaining admins who haven't voted
+  const getRemainingAdmins = (claim) => {
+    const votedAdminIds = claim.adminVotes?.map(v => v.admin?._id) || [];
+    return admins.filter(admin => !votedAdminIds.includes(admin._id));
+  };
 
   if (loading) return <div className="p-6 text-center">Loading Admin Data...</div>;
+
+  if (user?.role !== "admin") return <div className="p-6 text-center">Access Denied</div>;
 
   return (
     <div className="min-h-screen bg-gray-50 p-6 lg:p-10">
       
-      {/* Header and Report Item Button */}
+      {/* Header */}
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-3xl font-bold text-gray-800">Admin Dashboard</h2>
-        <Link to="/report-lost">
-          <button className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md font-semibold transition duration-150">
-            Report Item
-          </button>
-        </Link>
-      </div>
-
-      {/* Tabs */}
-      <div className="flex gap-4 mb-8">
-        <button 
-          className="px-4 py-2 text-gray-700 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-100 transition"
-        >
-          Browse Items
-        </button>
-        <button 
-          className="px-4 py-2 text-white bg-blue-600 border border-blue-600 rounded-md shadow-sm"
-        >
-          Admin Dashboard
-        </button>
       </div>
 
       {/* Statistics Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        {dashboardStats.map((stat) => (
-          <StatCard key={stat.title} {...stat} />
-        ))}
+        <StatCard title="Total Admins" value={stats.totalAdmins} icon={Users} colorClass="text-purple-600" borderClass="border-purple-600" />
+        <StatCard title="Total Claims" value={stats.totalClaims} icon={LayoutList} colorClass="text-blue-600" borderClass="border-blue-600" />
+        <StatCard title="Approved" value={stats.approved} icon={UserCheck} colorClass="text-green-600" borderClass="border-green-600" />
+        <StatCard title="Rejected" value={stats.rejected} icon={UserX} colorClass="text-red-600" borderClass="border-red-600" />
       </div>
 
-      {/* Pending Claims Section (Table) */}
-      <div className="bg-white p-6 rounded-lg shadow-md">
-        <h3 className="text-xl font-semibold mb-4 text-gray-800">Pending Claims</h3>
-        
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-200">
-            <thead className="bg-gray-50">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Item</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Claimed By</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Submitted</th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
-              {pendingClaims.map((claim) => (
-                <tr key={claim.id}>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{claim.item}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{claim.claimedBy}</td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <span className="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">
-                      {claim.status}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{claim.submitted}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                    <button
-                      onClick={() => handleApprove(claim.id)}
-                      className="bg-green-600 hover:bg-green-700 text-white px-3 py-1 rounded-md text-sm font-medium mr-2 transition"
-                    >
-                      Approve
-                    </button>
-                    <button
-                      onClick={() => handleReject(claim.id)}
-                      className="bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded-md text-sm font-medium transition"
-                    >
-                      Reject
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      {/* Admins List */}
+      <div className="bg-white p-6 rounded-lg shadow-md mb-8">
+        <h3 className="text-xl font-semibold mb-4 text-gray-800">All Admins</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {admins.map((admin) => (
+            <div key={admin._id} className="p-4 border rounded-lg">
+              <p className="font-medium">{admin.name}</p>
+              <p className="text-sm text-gray-600">{admin.email}</p>
+            </div>
+          ))}
         </div>
       </div>
 
+      {/* Claims with Votes */}
+      <div className="bg-white p-6 rounded-lg shadow-md">
+        <h3 className="text-xl font-semibold mb-4 text-gray-800">My Voted Claims</h3>
+        {myClaims.length === 0 ? (
+          <p className="text-gray-500">No claims voted by you yet.</p>
+        ) : (
+          <div className="space-y-4">
+            {myClaims.map((claim) => {
+              const remainingAdmins = getRemainingAdmins(claim);
+              return (
+                <div key={claim._id} className="border rounded-lg p-4">
+                  <div className="flex justify-between items-start mb-2">
+                    <div>
+                      <h4 className="font-semibold">{claim.item?.title || "Unknown Item"}</h4>
+                      <p className="text-sm text-gray-600">Claimed by: {claim.claimedBy?.name} ({claim.claimedBy?.email})</p>
+                      <p className="text-sm text-gray-600">Status: <span className={`font-medium ${claim.status === "approved" ? "text-green-600" : claim.status === "rejected" ? "text-red-600" : "text-yellow-600"}`}>{claim.status}</span></p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-sm text-gray-500">{new Date(claim.createdAt).toLocaleDateString()}</p>
+                      <p className="text-sm">Approvals: {claim.adminVotes?.filter(v => v.vote === "approved").length} / Rejections: {claim.adminVotes?.filter(v => v.vote === "rejected").length}</p>
+                    </div>
+                  </div>
+                  <div className="mt-2">
+                    <p className="text-sm font-medium">Your Vote: {claim.adminVotes?.find(v => v.admin?._id === user?._id)?.vote}</p>
+                    <p className="text-sm font-medium">All Votes:</p>
+                    <div className="flex flex-wrap gap-2 mt-1">
+                      {claim.adminVotes?.map((vote) => (
+                        <span key={vote._id} className={`px-2 py-1 text-xs rounded ${vote.vote === "approved" ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"}`}>
+                          {vote.admin?.name}: {vote.vote}
+                        </span>
+                      ))}
+                    </div>
+                    {remainingAdmins.length > 0 && (
+                      <div className="mt-2">
+                        <p className="text-sm font-medium">Remaining Admins to Vote:</p>
+                        <div className="flex flex-wrap gap-2 mt-1">
+                          {remainingAdmins.map((admin) => (
+                            <span key={admin._id} className="px-2 py-1 text-xs rounded bg-gray-100 text-gray-800">
+                              {admin.name}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

@@ -18,6 +18,26 @@ export default function MapModal({ onClose, onSelectLocation }) {
   const searchTimeout = useRef(null);
   const tamilNaduCenter = [11.1271, 78.6569];
 
+  const parseCoordinate = (input, type) => {
+    const trimmed = input.trim();
+    const match = trimmed.match(/^(-?\d+(\.\d+)?)\s*([NSEW]?)$/i);
+    if (!match) return NaN;
+
+    const value = parseFloat(match[1]);
+    const direction = match[3]?.toUpperCase();
+
+    if (type === 'lat') {
+      if (direction === 'S') return -Math.abs(value);
+      if (direction === 'N' || !direction) return Math.abs(value);
+      return NaN; // Invalid for lat
+    } else if (type === 'lon') {
+      if (direction === 'W') return -Math.abs(value);
+      if (direction === 'E' || !direction) return Math.abs(value);
+      return NaN; // Invalid for lon
+    }
+    return NaN;
+  };
+
   useEffect(() => {
     const mapInstance = L.map("leaflet-map", {
       center: tamilNaduCenter,
@@ -58,8 +78,8 @@ export default function MapModal({ onClose, onSelectLocation }) {
         coordinates: { latitude: lat, longitude: lng },
       };
       setSelectedPlace(place);
-      setManualLat(lat);
-      setManualLon(lng);
+      setManualLat(lat >= 0 ? `${lat} N` : `${-lat} S`);
+      setManualLon(lng >= 0 ? `${lng} E` : `${-lng} W`);
       setManualName(place.name || "");
     } catch (err) {
       console.error("Reverse geocoding failed", err);
@@ -116,11 +136,11 @@ export default function MapModal({ onClose, onSelectLocation }) {
         return;
       }
 
-      const lat = parseFloat(manualLat);
-      const lon = parseFloat(manualLon);
+      const lat = parseCoordinate(manualLat, 'lat');
+      const lon = parseCoordinate(manualLon, 'lon');
 
       if (isNaN(lat) || isNaN(lon)) {
-        alert("Invalid latitude or longitude.");
+        alert("Invalid latitude or longitude format. Use format like '9.5855 N' for latitude, '77.9579 E' for longitude.");
         return;
       }
 
@@ -207,27 +227,25 @@ export default function MapModal({ onClose, onSelectLocation }) {
           <div className="flex gap-3">
             <div className="flex-1">
               <label className="block text-sm font-medium text-gray-600 mb-1">
-                Latitude
+                Latitude (e.g., 9.5855 N)
               </label>
               <input
-                type="number"
-                step="any"
+                type="text"
                 value={manualLat}
                 onChange={(e) => setManualLat(e.target.value)}
-                placeholder="e.g., 9.5855"
+                placeholder="e.g., 9.5855 N"
                 className="w-full border rounded-lg px-3 py-2 text-gray-800"
               />
             </div>
             <div className="flex-1">
               <label className="block text-sm font-medium text-gray-600 mb-1">
-                Longitude
+                Longitude (e.g., 77.9579 E)
               </label>
               <input
-                type="number"
-                step="any"
+                type="text"
                 value={manualLon}
                 onChange={(e) => setManualLon(e.target.value)}
-                placeholder="e.g., 77.9579"
+                placeholder="e.g., 77.9579 E"
                 className="w-full border rounded-lg px-3 py-2 text-gray-800"
               />
             </div>
