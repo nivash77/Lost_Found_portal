@@ -103,93 +103,95 @@ export default function Login() {
   };
 
   return (
-    // CHANGE 1: Use h-screen for the full viewport height
-    <div className="flex items-center justify-center min-h-screen h-screen bg-gray-100 p-4">
+    <div className="flex flex-col md:flex-row min-h-screen bg-gray-100 w-full">
       
       {/* Container for the split design */}
-      {/* CHANGE 2: Removed max-w-5xl, increased min-h, use h-full to fill parent */}
-      <div className="flex w-full h-full min-h-[550px] shadow-2xl rounded-xl overflow-hidden">
-        
-        {/* Left Side: Gradient Welcome Panel */}
-        <div className="hidden md:flex flex-col justify-between p-12 w-1/2 bg-gradient-to-br from-purple-800 via-indigo-700 to-fuchsia-600 text-white relative">
+      {/* Left Side: Gradient Welcome Panel */}
+      <div className="hidden md:flex md:w-1/2 bg-gradient-to-br from-cyan-500 via-teal-500 to-emerald-600 text-white flex-col justify-between p-8 lg:p-12 relative overflow-hidden">
           
-          <div className="absolute inset-0 opacity-20" style={{ backgroundImage: 'radial-gradient(circle at 10% 20%, #ffffff, transparent 60%), radial-gradient(circle at 80% 90%, #ffffff, transparent 70%)' }}></div>
+          <div className="absolute inset-0 opacity-10">
+            <div className="absolute top-0 right-0 w-96 h-96 bg-white rounded-full blur-3xl" />
+            <div className="absolute bottom-0 left-0 w-80 h-80 bg-white rounded-full blur-3xl" />
+          </div>
           
           <div className="relative z-10">
             {/* Logo */}
             <div className="flex items-center mb-16">
-              <span className="h-6 w-6 border-2 border-white rounded-full mr-1"></span>
-              <span className="h-6 w-6 border-2 border-white rounded-full ml-1"></span>
-              <span className="text-xl font-semibold ml-2">LOGO</span>
+              <span className="text-3xl">🔍</span>
+              <span className="text-xl font-bold ml-3">Lost & Found</span>
             </div>
 
-            <h1 className="text-5xl font-extrabold mb-4">Welcome Page</h1>
-            <p className="text-lg font-light mt-8">Sign in to continue access</p>
+            <h1 className="text-4xl lg:text-5xl font-extrabold mb-6 leading-tight">Welcome Back.</h1>
+            <h2 className="text-2xl lg:text-3xl font-bold text-cyan-100 mb-6">Reunite & Recover.</h2>
+            <p className="text-base lg:text-lg font-light mt-8 leading-relaxed text-cyan-50">
+              Help us return lost items to their owners. Every connection counts, and together we make a difference.
+            </p>
+          </div>
+
+          <div className="relative z-10">
+            <p className="text-xs lg:text-sm text-cyan-100 opacity-80">
+              "Lost items, found community. That's the power of caring together."
+            </p>
           </div>
         </div>
         
-        {/* Right Side: Sign In Form Panel */}
-        {/* CHANGE 3: Added h-full to ensure it matches the left panel's height */}
-        <div className="w-full md:w-1/2 p-8 sm:p-12 bg-white flex flex-col justify-center h-full">
-          <h2 className="text-3xl font-bold mb-8 text-gray-800">Sign In</h2>
+        {/* Right Side: Sign In Form Panel - Scrollable */}
+        <div className="w-full md:w-1/2 bg-white flex flex-col overflow-y-auto">
+          <div className="flex-grow flex flex-col justify-center px-6 sm:px-8 lg:px-12 py-8 sm:py-10">
+            <h2 className="text-2xl sm:text-3xl font-bold mb-2 text-gray-800">Welcome Back</h2>
+            <p className="text-xs sm:text-sm text-gray-500 mb-6 sm:mb-8">Sign in to your account</p>
           
           <form onSubmit={handleSubmit} className="space-y-6">
             
             {/* Email Input */}
             <div className="pt-4">
-                <label htmlFor="email" className="text-sm text-gray-500 block mb-1">Email Address</label>
+                <label htmlFor="email" className="text-xs sm:text-sm text-gray-500 block mb-1">Email Address</label>
                 <input
                     type="email"
                     id="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full h-10 border-b-2 border-gray-300 focus:border-purple-600 focus:outline-none transition duration-150 p-0"
+                    className="w-full h-9 sm:h-10 border-b-2 border-gray-300 focus:border-cyan-500 focus:outline-none transition duration-150 text-sm p-0"
                     required
                 />
             </div>
 
             {/* Password Input */}
             <div className="pt-4">
-                <label htmlFor="password" className="text-sm text-gray-500 block mb-1">Password</label>
+                <label htmlFor="password" className="text-xs sm:text-sm text-gray-500 block mb-1">Password</label>
                 <input
                     type="password"
                     id="password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full h-10 border-b-2 border-gray-300 focus:border-purple-600 focus:outline-none transition duration-150 p-0"
+                    className="w-full h-9 sm:h-10 border-b-2 border-gray-300 focus:border-cyan-500 focus:outline-none transition duration-150 text-sm p-0"
                     required
                 />
             </div>
             
             <button 
               type="submit" 
-              className="w-full h-12 flex items-center justify-center bg-gradient-to-r from-purple-600 to-fuchsia-500 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition duration-300 mt-8"
+              className="w-full h-10 sm:h-12 flex items-center justify-center bg-gradient-to-r from-cyan-500 to-teal-500 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition duration-300 mt-8 text-sm sm:text-base"
             >
-              CONTINUE 
-              <span className="ml-2 text-xl">&gt;</span>
+              Sign In 
+              <span className="ml-2 text-lg">&gt;</span>
             </button>
           </form>
 
-          {/* Social Media Links */}
-          {/* <p className="text-center text-sm text-gray-500 mt-6 mb-4">or Connect with Social Media</p> */}
-          
-          {/* <div className="space-y-3">
-            <button className="w-full flex items-center justify-center py-2 border border-blue-400 text-blue-400 rounded-lg hover:bg-blue-50 transition duration-150">
-              <FaTwitter className="mr-2" /> Sign In With Twitter
-            </button>
-            <button className="w-full flex items-center justify-center py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition duration-150">
-              <FaFacebookF className="mr-2" /> Sign In With Facebook
-            </button>
-          </div> */}
-
           {/* Signup Link */}
-          <p className="text-sm text-center mt-6">
+          <p className="text-xs sm:text-sm text-center mt-6">
             Don’t have an account?{" "}
-            <a href="/signup" className="text-purple-600 font-semibold hover:underline">
+            <a href="/signup" className="text-cyan-600 font-semibold hover:underline">
               Sign up
             </a>
           </p>
-          
+        </div>
+
+        {/* Footer */}
+        <div className="px-6 sm:px-8 lg:px-12 py-4 sm:py-6 border-t border-gray-100 bg-gray-50">
+          <p className="text-xs sm:text-sm text-center text-gray-600">
+            © 2026 Lost & Found Portal. All rights reserved.
+          </p>
         </div>
       </div>
     </div>

@@ -35,10 +35,12 @@ export default function AdminPanel() {
         setAdmins(adminsRes.data);
         setClaims(claimsRes.data);
 
-        // Calculate stats
+        // Calculate stats based on individual admin votes, not final claim status
         const totalClaims = claimsRes.data.length;
-        const approved = claimsRes.data.filter(c => c.status === "approved").length;
-        const rejected = claimsRes.data.filter(c => c.status === "rejected").length;
+        const approved = claimsRes.data.reduce((count, claim) =>
+          count + (claim.adminVotes?.filter(v => v.vote === "approved").length || 0), 0);
+        const rejected = claimsRes.data.reduce((count, claim) =>
+          count + (claim.adminVotes?.filter(v => v.vote === "rejected").length || 0), 0);
         const pending = claimsRes.data.filter(c => c.status === "pending").length;
 
         setStats({ totalClaims, approved, rejected, pending, totalAdmins: adminsRes.data.length });
@@ -56,8 +58,8 @@ export default function AdminPanel() {
     }
   }, [user]);
 
-  // Filter claims where current admin has voted
-  const myClaims = claims.filter(claim => claim.adminVotes?.some(vote => vote.admin?._id === user?._id));
+  // Show all claims that have at least one admin vote (so other admins can see existing approvals/rejections)
+  const claimsWithVotes = claims.filter(claim => (claim.adminVotes?.length || 0) > 0);
 
   // For each claim, get remaining admins who haven't voted
   const getRemainingAdmins = (claim) => {
@@ -100,13 +102,14 @@ export default function AdminPanel() {
 
       {/* Claims with Votes */}
       <div className="bg-white p-6 rounded-lg shadow-md">
-        <h3 className="text-xl font-semibold mb-4 text-gray-800">My Voted Claims</h3>
-        {myClaims.length === 0 ? (
-          <p className="text-gray-500">No claims voted by you yet.</p>
+        <h3 className="text-xl font-semibold mb-4 text-gray-800">Claims with Admin Votes</h3>
+        {claimsWithVotes.length === 0 ? (
+          <p className="text-gray-500">No claims have votes yet.</p>
         ) : (
           <div className="space-y-4">
-            {myClaims.map((claim) => {
+            {claimsWithVotes.map((claim) => {
               const remainingAdmins = getRemainingAdmins(claim);
+              const myVote = claim.adminVotes?.find(v => v.admin?._id === user?._id)?.vote;
               return (
                 <div key={claim._id} className="border rounded-lg p-4">
                   <div className="flex justify-between items-start mb-2">
@@ -121,7 +124,7 @@ export default function AdminPanel() {
                     </div>
                   </div>
                   <div className="mt-2">
-                    <p className="text-sm font-medium">Your Vote: {claim.adminVotes?.find(v => v.admin?._id === user?._id)?.vote}</p>
+                    <p className="text-sm font-medium">Your Vote: {myVote || "Not voted yet"}</p>
                     <p className="text-sm font-medium">All Votes:</p>
                     <div className="flex flex-wrap gap-2 mt-1">
                       {claim.adminVotes?.map((vote) => (

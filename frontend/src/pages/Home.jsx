@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import axios from "../api/axiosInstance";
 import { motion, AnimatePresence } from "framer-motion";
 import { Search, MapPin, Calendar, ChevronDown, X } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
 
 // ---- Claim Modal ----
 const ClaimModal = ({ item, onClose, onSubmit }) => {
@@ -97,8 +98,14 @@ const ItemModal = ({ item, onClose, onClaim, userId }) => {
 
   if (!item) return null;
 
+  const reporterId = item?.reportedBy?._id || item?.reportedBy;
+  const isReportedByCurrentUser = String(reporterId) === String(userId);
+
   const isClaimable =
-    item.type === "found" && item.status !== "resolved" && !alreadyClaimed;
+    item.type === "found" &&
+    item.status !== "resolved" &&
+    !alreadyClaimed &&
+    !isReportedByCurrentUser;
 
   return (
     <AnimatePresence>
@@ -162,6 +169,10 @@ const ItemModal = ({ item, onClose, onClaim, userId }) => {
                 ) : alreadyClaimed ? (
                   <p className="text-yellow-600 font-semibold">
                     You have already claimed this item.
+                  </p>
+                ) : isReportedByCurrentUser ? (
+                  <p className="text-blue-600 font-semibold">
+                    You reported this found item.
                   </p>
                 ) : (
                   <button
@@ -246,6 +257,7 @@ const ItemCard = ({ item, onViewDetails }) => (
 
 // ---- Main Home Page ----
 export default function Home() {
+  const { user } = useAuth();
   const [items, setItems] = useState([]);
   const [locations, setLocations] = useState([]);
   const [userId, setUserId] = useState(null);
