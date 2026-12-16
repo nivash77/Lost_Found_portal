@@ -189,7 +189,7 @@ export default function App() {
               element={<ProtectedRoute><FoundItemsPage /></ProtectedRoute>}
             />
             <Route
-              path="/admin"
+              path="/admin-panel"
               element={<ProtectedRoute><AdminPanel /></ProtectedRoute>}
             />
             <Route

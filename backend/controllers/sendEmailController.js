@@ -3,35 +3,36 @@ import keys from "../config/keys.js";
 import Item from "../models/Item.js";
 import User from "../models/user.js";
 import Location from "../models/Location.js";
+
 export const sendEmail = async (req, res) => {
   try {
     const { itemId } = req.body;
 
-    // Find the item by ID
+    // 1️⃣ Find item and related data
     const item = await Item.findById(itemId).populate("location");
-    if (!item) {
-      return res.status(404).json({ msg: "Item not found" });
-    }
+    if (!item) return res.status(404).json({ msg: "Item not found" });
 
-    // Find the user who posted the item
     const postedByUser = await User.findById(item.reportedBy);
-    if (!postedByUser) {
-      return res.status(404).json({ msg: "User not found" });
-    }
+    if (!postedByUser) return res.status(404).json({ msg: "User not found" });
 
-    // Setup email transporter
+    const location = await Location.findById(item.location);
+    if (!location) return res.status(404).json({ msg: "Location not found" });
+
+    // 2️⃣ Setup Gmail SMTP transporter
     const transporter = nodemailer.createTransport({
-      service: keys.SMTP_SERVICE, // e.g. "gmail"
+      host: "smtp.gmail.com",
+      port: 465,
+      secure: true,
       auth: {
-        user: keys.SMTP_MAIL,
-        pass: keys.SMTP_PASS,
+        user: keys.SMTP_MAIL, // your Gmail address
+        pass: keys.SMTP_PASS, // your Gmail App Password
+      },
+      tls: {
+        rejectUnauthorized: false, // optional, remove if SSL works fine
       },
     });
 
-    // Fetch all users except the one who posted
-    const recipients = await User.find({ _id: { $ne: postedByUser._id } });
-
-    // Prepare email content based on item type
+    // 3️⃣ Build subject + message
     let subject, messageHeader;
     if (item.type === "lost") {
       subject = `Lost Item Alert: ${item.title}`;
@@ -42,8 +43,9 @@ export const sendEmail = async (req, res) => {
     } else {
       return res.status(400).json({ msg: "Invalid item type" });
     }
-     const contactHTML = `<p><b>Contact:</b> ${postedByUser.email}</p>`;
-    // Prepare image HTML (if photos exist)
+
+    const contactHTML = `<p><b>Contact:</b> ${postedByUser.email}</p>`;
+
     let photoHTML = "";
     if (item.photos && item.photos.length > 0) {
       photoHTML = `
@@ -57,19 +59,14 @@ export const sendEmail = async (req, res) => {
         </div>
       `;
     }
-    const location=await Location.findById(item.location);
-    if(!location){
-      return res.status(404).json({msg:"location not found"});
-    }
 
-    // Final HTML email body
     const htmlMessage = `
       <div style="font-family:Arial, sans-serif; color:#333;">
         <h2 style="color:#0077cc;">${subject}</h2>
         ${messageHeader}
         <p><b>Title:</b> ${item.title}</p>
         <p><b>Location:</b> ${location.address || "Not specified"}</p>
-        <p> <b>Coordinates:</b> Latitude: ${location.coordinates.latitude || "N/A"}, Longitude: ${location.coordinates.longitude || "N/A"}</p>
+        <p><b>Coordinates:</b> Latitude: ${location.coordinates.latitude || "N/A"}, Longitude: ${location.coordinates.longitude || "N/A"}</p>
         <p><b>Description:</b> ${item.description || "No description available"}</p>
         ${photoHTML}
         ${contactHTML}
@@ -78,19 +75,31 @@ export const sendEmail = async (req, res) => {
       </div>
     `;
 
-    // Send email to all users except the poster
+    // 4️⃣ Get all recipients except the poster
+    const recipients = await User.find({ _id: { $ne: postedByUser._id } });
+
+    let sentCount = 0;
+    let failedCount = 0;
+
+    // 5️⃣ Send emails sequentially
     for (const user of recipients) {
-      await transporter.sendMail({
-        from: `"Lost & Found Portal" <${keys.SMTP_MAIL}>`,
-        to: user.email,
-        subject,
-        html: htmlMessage,
-      });
+      try {
+        await transporter.sendMail({
+          from: `"Lost & Found Portal" <${keys.SMTP_MAIL}>`,
+          to: user.email,
+          subject,
+          html: htmlMessage,
+        });
+        sentCount++;
+      } catch (mailErr) {
+        failedCount++;
+      }
     }
 
-    res.json({ msg: `Email with photos sent to ${recipients.length} users` });
+    // 6️⃣ Return summary
+    const summary = `Summary → Total: ${recipients.length}, Sent: ${sentCount}, Failed: ${failedCount}`;
+    return res.json({ msg: summary });
   } catch (err) {
-    console.error(err);
-    res.status(500).send("Server Error");
+    return res.status(500).json({ msg: "Server Error", error: err.message });
   }
 };

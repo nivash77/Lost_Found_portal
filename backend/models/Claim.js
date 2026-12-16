@@ -5,6 +5,11 @@ const claimSchema = new mongoose.Schema({
   description: { type: String ,required:true},
   claimedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
   status: { type: String, enum: ["pending", "approved", "rejected"], default: "pending" },
+  adminVotes: [{
+    admin: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+    vote: { type: String, enum: ["approved", "rejected"], required: true },
+    timestamp: { type: Date, default: Date.now }
+  }],
   createdAt: { type: Date, default: Date.now }
 });
 

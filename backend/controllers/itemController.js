@@ -58,7 +58,12 @@ const newItem = new Item({
 
 export const getItems = async (req, res) => {
   try {
-    const items = await Item.find().populate("reportedBy").populate("location");
+    //const items = await Item.find().populate("reportedBy").populate("location");
+     const currentUserId = req.user.id; // or req.user._id, depending on your auth setup
+    // const items = await Item.find({ reportedBy: { $ne: currentUserId } })
+    const items = await Item.find()
+      .populate("reportedBy")
+      .populate("location");
     res.json(items);
   } catch (error) {
     res.status(500).send("Server Error");

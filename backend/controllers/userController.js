@@ -53,3 +53,14 @@ export const updateUserProfile = async (req, res) => {
     res.status(500).send("Server Error");
   }
 };
+
+// GET /api/users/admins
+export const getAdmins = async (req, res) => {
+  try {
+    const admins = await User.find({ role: "admin" }).select("name email _id");
+    res.json(admins);
+  } catch (err) {
+    console.error(err);
+    res.status(500).send("Server Error");
+  }
+};

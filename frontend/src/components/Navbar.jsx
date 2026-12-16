@@ -22,9 +22,10 @@ export default function Navbar() {
 
   const PrimaryLinks = [
     { to: "/", label: "Home" },
-    { to: "/report-lost", label: "Report Lost" },
-    { to: "/report-found", label: "Report Found" },
-    { to: "/claims", label: "Claims" },
+    ...(user?.role !== "admin" ? [
+      { to: "/report-lost", label: "Report Lost" },
+      { to: "/report-found", label: "Report Found" },
+    ] : []),
   ];
 
   return (
@@ -53,6 +54,20 @@ export default function Navbar() {
                     {link.label}
                   </Link>
                 ))}
+
+                {/* Claims Link for Admin */}
+                {user.role === "admin" && (
+                  <Link
+                    to="/claims"
+                    className={`hover:text-blue-600 transition duration-150 text-sm ${
+                      isActive("/claims")
+                        ? "text-blue-600 border-b-2 border-blue-600 pb-1"
+                        : "text-gray-600"
+                    }`}
+                  >
+                    Claims
+                  </Link>
+                )}
 
                 {/* Admin Link */}
                 {user.role === "admin" && (
