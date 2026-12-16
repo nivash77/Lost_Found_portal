@@ -79,28 +79,6 @@ const ClaimModal = ({ item, onClose, onSubmit }) => {
 
 // ---- Item Details Modal ----
 const ItemModal = ({ item, onClose, onClaim, userId }) => {
-  const [alreadyClaimed, setAlreadyClaimed] = useState(false);
-  const [loadingClaimCheck, setLoadingClaimCheck] = useState(true);
-
-  useEffect(() => {
-    const checkUserClaim = async () => {
-      if (!item || !userId) return;
-      try {
-        const token = localStorage.getItem("token");
-        const res = await axios.get(`/claims/check/${item._id}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        setAlreadyClaimed(res.data.alreadyClaimed);
-      } catch (err) {
-        console.error("Error checking claim status:", err);
-      } finally {
-        setLoadingClaimCheck(false);
-      }
-    };
-
-    checkUserClaim();
-  }, [item, userId]);
-
   if (!item) return null;
 
   const reporterId = item?.reportedBy?._id || item?.reportedBy;
@@ -109,40 +87,8 @@ const ItemModal = ({ item, onClose, onClaim, userId }) => {
   const isClaimable =
     item.type === "found" &&
     item.status !== "resolved" &&
-    !alreadyClaimed &&
-    !isReportedByCurrentUser;
-
-  const renderClaimAction = () => {
-    if (item.type !== "found") {
-      return <p className="text-slate-600">This item cannot be claimed at the moment.</p>;
-    }
-    if (loadingClaimCheck) {
-      return <p className="text-slate-500">Checking claim status...</p>;
-    }
-    if (item.status === "resolved") {
-      return <p className="text-emerald-700 font-semibold">This item has been resolved.</p>;
-    }
-    if (alreadyClaimed) {
-      return <p className="text-amber-700 font-semibold">You have already claimed this item.</p>;
-    }
-    if (isReportedByCurrentUser) {
-      return <p className="text-sky-700 font-semibold">You reported this found item.</p>;
-    }
-
-    return (
-      <button
-        onClick={() => onClaim(item)}
-        disabled={!isClaimable}
-        className={`w-full rounded-3xl px-6 py-4 text-sm font-semibold text-white transition ${
-          isClaimable
-            ? "bg-sky-600 hover:bg-sky-700"
-            : "cursor-not-allowed bg-slate-300 text-slate-600"
-        }`}
-      >
-        Claim This Item
-      </button>
-    );
-  };
+    item.status !== "claimed" &&
+    !userAlreadyClaimed;
 
   return (
     <AnimatePresence>
@@ -158,24 +104,29 @@ const ItemModal = ({ item, onClose, onClaim, userId }) => {
           exit={{ y: 24, opacity: 0, scale: 0.96 }}
           className="w-full max-w-4xl overflow-hidden rounded-[32px] bg-white shadow-2xl border border-slate-200"
         >
-          <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
-            <div className="relative">
-              {item.photos?.length > 0 ? (
-                <img
-                  src={item.photos[0]}
-                  alt={item.title}
-                  className="h-full w-full min-h-[320px] object-cover"
-                />
-              ) : (
-                <div className="flex h-full min-h-[320px] items-center justify-center bg-slate-100 text-slate-500">No image available</div>
-              )}
+          <button
+            onClick={onClose}
+            className="absolute top-3 right-3 text-gray-500 hover:text-gray-700"
+          >
+            <X size={22} />
+          </button>
 
-              <button
-                onClick={onClose}
-                className="absolute right-4 top-4 rounded-full border border-white/50 bg-white/90 p-2 text-slate-700 shadow-sm transition hover:bg-white"
-              >
-                <X size={20} />
-              </button>
+          {/* Image */}
+          {item.photos?.length > 0 && (
+            <img
+              src={item.photos[0]}
+              alt={item.title}
+              className="w-full h-64 object-cover rounded-lg mb-5"
+            />
+          )}
+
+          {/* Title */}
+          <h2 className="text-2xl font-bold text-gray-800 mb-2">{item.title}</h2>
+
+          {/* Info Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4 text-sm text-gray-700">
+            <div>
+              <strong>Type:</strong> {item.type?.toUpperCase()}
             </div>
 
             <div className="p-8">
@@ -202,10 +153,36 @@ const ItemModal = ({ item, onClose, onClaim, userId }) => {
 
               <p className="text-slate-700 leading-7 mb-8">{item.description}</p>
 
-              <div className="rounded-3xl border border-slate-200 bg-slate-50 p-6">
-                {renderClaimAction()}
-              </div>
-            </div>
+          <div className="flex justify-end">
+            {item.type === "found" && (
+              <>
+                {item.status === "resolved" ? (
+                  <p className="text-green-600 font-semibold">
+                    This item has been resolved.
+                  </p>
+                ) : item.status === "claimed" ? (
+                  <p className="text-yellow-600 font-semibold">
+                    This item has already been claimed.
+                  </p>
+                ) : userAlreadyClaimed ? (
+                  <p className="text-yellow-600 font-semibold">
+                    You already claimed this item.
+                  </p>
+                ) : (
+                  <button
+                    onClick={() => onClaim(item)}
+                    disabled={!isClaimable}
+                    className={`px-6 py-2 rounded-lg font-semibold transition ${
+                      isClaimable
+                        ? "bg-blue-600 text-white hover:bg-blue-700"
+                        : "bg-gray-300 text-gray-600 cursor-not-allowed"
+                    }`}
+                  >
+                    Claim This Item
+                  </button>
+                )}
+              </>
+            )}
           </div>
         </motion.div>
       </motion.div>
@@ -428,17 +405,17 @@ export default function Home() {
 
 // --- Reusable Dropdown ---
 const FilterDropdown = ({ label, value, options, onChange }) => (
-  <div className="relative w-full md:w-auto min-w-[200px] max-w-[280px]">
+  <div className="relative w-full md:w-auto min-w-[160px]">
     <select
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="appearance-none w-full bg-white border border-gray-300 text-gray-700 py-3 px-4 pr-10 rounded-2xl shadow-sm hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-300 focus:border-blue-500 transition duration-150 text-sm"
+      className="appearance-none w-full bg-white border border-gray-300 text-gray-700 py-3 px-4 pr-8 rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 transition duration-150"
     >
       <option value="" disabled hidden>
         {label}
       </option>
       {options.map((opt) => (
-        <option key={opt} value={opt} title={opt}>
+        <option key={opt} value={opt}>
           {opt}
         </option>
       ))}

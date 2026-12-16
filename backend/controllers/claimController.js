@@ -2,6 +2,7 @@ import Claim from "../models/Claim.js";
 import Item from "../models/Item.js";
 import jwt from "jsonwebtoken";
 import { sendEmailForClaim, sendVoteNotificationEmail, sendFinalStatusEmail } from "./sendEmailForClaim.js";
+import { sendEmailForClaim, sendVoteNotificationEmail, sendFinalStatusEmail } from "./sendEmailForClaim.js";
 // Create a claim
 export const createClaim = async (req, res) => {
   try {

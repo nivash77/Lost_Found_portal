@@ -151,8 +151,7 @@ export default function UserClaims() {
                 <div className="flex gap-2 mt-4">
                   <button
                     onClick={() => handleStatusUpdate(claim._id, "approved")}
-                    disabled={claim.adminVotes?.some(v => v.admin?._id === user._id) || loadingClaimId === claim._id}
-                    className="flex-1 bg-green-600 hover:bg-green-700 disabled:bg-gray-400 text-white px-3 py-1.5 rounded-lg transition-colors flex items-center justify-center gap-2"
+                    className="flex-1 bg-green-600 hover:bg-green-700 text-white px-3 py-1.5 rounded-lg transition-colors"
                   >
                     {loadingClaimId === claim._id ? (
                       <>
@@ -169,8 +168,7 @@ export default function UserClaims() {
                   </button>
                   <button
                     onClick={() => handleStatusUpdate(claim._id, "rejected")}
-                    disabled={claim.adminVotes?.some(v => v.admin?._id === user._id) || loadingClaimId === claim._id}
-                    className="flex-1 bg-red-600 hover:bg-red-700 disabled:bg-gray-400 text-white px-3 py-1.5 rounded-lg transition-colors flex items-center justify-center gap-2"
+                    className="flex-1 bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-lg transition-colors"
                   >
                     {loadingClaimId === claim._id ? (
                       <>
