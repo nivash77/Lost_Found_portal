@@ -2,7 +2,6 @@ import React, { useState, useEffect } from "react";
 import axios from "../api/axiosInstance";
 import { motion, AnimatePresence } from "framer-motion";
 import { Search, MapPin, Calendar, ChevronDown, X } from "lucide-react";
-import { useAuth } from "../context/AuthContext";
 
 // ---- Claim Modal ----
 const ClaimModal = ({ item, onClose, onSubmit }) => {
@@ -78,11 +77,10 @@ const ClaimModal = ({ item, onClose, onSubmit }) => {
 };
 
 // ---- Item Details Modal ----
-const ItemModal = ({ item, onClose, onClaim, userId }) => {
+const ItemModal = ({ item, onClose, onClaim, userClaimedItemIds }) => {
   if (!item) return null;
 
-  const reporterId = item?.reportedBy?._id || item?.reportedBy;
-  const isReportedByCurrentUser = String(reporterId) === String(userId);
+  const userAlreadyClaimed = (userClaimedItemIds || []).includes(String(item._id));
 
   const isClaimable =
     item.type === "found" &&
@@ -120,16 +118,7 @@ const ItemModal = ({ item, onClose, onClaim, userId }) => {
             />
           )}
 
-          {/* Title */}
-          <h2 className="text-2xl font-bold text-gray-800 mb-2">{item.title}</h2>
-
-          {/* Info Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4 text-sm text-gray-700">
-            <div>
-              <strong>Type:</strong> {item.type?.toUpperCase()}
-            </div>
-
-            <div className="p-8">
+          <div className="p-8">
               <div className="flex flex-wrap gap-3 mb-5">
                 <span className="inline-flex items-center rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold text-sky-800">
                   {item.type?.toUpperCase()}
@@ -183,6 +172,7 @@ const ItemModal = ({ item, onClose, onClaim, userId }) => {
                 )}
               </>
             )}
+          </div>
           </div>
         </motion.div>
       </motion.div>
@@ -245,10 +235,9 @@ const ItemCard = ({ item, onViewDetails }) => (
 
 // ---- Main Home Page ----
 export default function Home() {
-  const { user } = useAuth();
   const [items, setItems] = useState([]);
   const [locations, setLocations] = useState([]);
-  const [userId, setUserId] = useState(null);
+  const [userClaimedItemIds, setUserClaimedItemIds] = useState([]);
 
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedItem, setSelectedItem] = useState(null);
@@ -265,14 +254,16 @@ export default function Home() {
     const fetchData = async () => {
       try {
         const token = localStorage.getItem("token");
-        const [itemsRes, locationsRes, userRes] = await Promise.all([
+        const [itemsRes, locationsRes, claimsRes] = await Promise.all([
           axios.get("/items", { headers: { Authorization: `Bearer ${token}` } }),
           axios.get("/locations", { headers: { Authorization: `Bearer ${token}` } }),
-          axios.get("/users/me", { headers: { Authorization: `Bearer ${token}` } }),
+          axios.get("/claims", { headers: { Authorization: `Bearer ${token}` } }),
         ]);
         setItems(itemsRes.data);
         setLocations(locationsRes.data);
-        setUserId(userRes.data._id);
+        setUserClaimedItemIds(
+          (claimsRes.data || []).map((c) => String(c.item?._id || c.item))
+        );
       } catch (err) {
         console.error("Error fetching data:", err);
       }
@@ -289,6 +280,7 @@ export default function Home() {
         { headers: { Authorization: `Bearer ${token}` } }
       );
       alert(res.data.message || "Claim submitted successfully!");
+      setUserClaimedItemIds((prev) => [...prev, String(itemId)]);
       setClaimItem(null);
       setSelectedItem(null);
     } catch (err) {
@@ -388,7 +380,7 @@ export default function Home() {
 
         <ItemModal
           item={selectedItem}
-          userId={userId}
+          userClaimedItemIds={userClaimedItemIds}
           onClose={() => setSelectedItem(null)}
           onClaim={(item) => setClaimItem(item)}
         />

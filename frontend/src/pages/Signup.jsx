@@ -43,13 +43,6 @@ export default function Signup() {
           <div className="absolute top-0 right-0 w-96 h-96 bg-white rounded-full blur-3xl" />
           <div className="absolute bottom-0 left-0 w-80 h-80 bg-white rounded-full blur-3xl" />
         </div>
-    <div className="flex flex-col md:flex-row min-h-screen bg-gray-100 w-full">
-      {/* Left Side - Hidden on mobile, fixed on desktop */}
-      <div className="hidden md:flex md:w-1/2 bg-gradient-to-br from-cyan-500 via-teal-500 to-emerald-600 text-white flex-col justify-between p-8 lg:p-12 relative overflow-hidden">
-        <div className="absolute inset-0 opacity-10">
-          <div className="absolute top-0 right-0 w-96 h-96 bg-white rounded-full blur-3xl" />
-          <div className="absolute bottom-0 left-0 w-80 h-80 bg-white rounded-full blur-3xl" />
-        </div>
 
         <div className="relative z-10">
           <div className="flex items-center mb-16">
